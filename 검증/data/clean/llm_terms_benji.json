@@ -4,9 +4,9 @@
  "harness": "v2.2",
  "model": "phi4:14b",
  "num_ctx": 16384,
- "seconds": 42.4,
+ "seconds": 37.3,
  "dry_run": false,
- "run_dir": "20261121_100103_BENJI_extract",
+ "run_dir": "20261125_190301_BENJI_extract",
  "runs": 5,
  "excerpt_chars": 11967,
  "sentences": 56,
@@ -57,7 +57,7 @@
     "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
     "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at net asset value on the payable date, which has the effect of compounding of dividends."
    ],
-   "agreement": 0.6,
+   "agreement": 0.4,
    "statuses": {
     "verified": 5
    }

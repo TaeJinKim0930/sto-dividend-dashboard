@@ -13,52 +13,29 @@ SIG = data_signature()
 st.title("분석 자세히")
 st.caption("검증 과정과 근거를 확인하는 담당자용 화면입니다. 쉬운 요약은 '홈'에 있습니다.")
 
-st.subheader("두 펀드의 현재 상태")
-cols = st.columns(len(FUNDS))
-about = {"BUIDL": "블랙록이 운용하는 달러 현금성 펀드 (미국 국채·현금 등에 투자)",
-         "BENJI": "프랭클린템플턴이 운용하는 미국 국채 머니마켓펀드의 토큰"}
-for col, f in zip(cols, FUNDS):
-    fl, dv = D[f]["flows"], D[f]["div"]
-    bal = D[f]["bal"]
-    recent = dv[dv["date_et"] >= dv["date_et"].max() - pd.Timedelta(days=30)]["annual_pct"].median()
-    with col.container(border=True):
-        st.markdown(f"**{f}**")
-        st.caption(about[f])
-        a, b = st.columns(2)
-        a.metric("현재 잔고", f"${bal.sum() / 1e6:,.1f}M", help="이 블록체인(Ethereum)에 남아 있는 토큰 금액")
-        b.metric("보유 지갑", f"{len(bal)}개")
-        a.metric("누적 배당", f"${fl.loc[fl['class'] == 'dividend', 'amount'].sum() / 1e6:,.2f}M")
-        b.metric("최근 30일 지급률(연)", f"{recent:.2f}%", help="배당을 1년 기준으로 환산한 비율 (최근 30일 중앙값)")
-        st.caption(f"운영 중 컨트랙트 업그레이드 {len(D['upgrades'][f])}회"
-                   + (f" ({', '.join(D['upgrades'][f])})" if D["upgrades"][f] else ""))
-
-tabs = st.tabs(["배당 지급률", "자금 흐름", "지급 요일", "문서 대 온체인", "AI 점검 리포트", "이상 탐지", "원천 데이터"])
+tabs = st.tabs(["배당 지급률", "자금 흐름", "문서 대 온체인", "AI 점검 리포트", "이상 탐지", "원천 데이터"])
+# 12-01 정리: 맨 위 지표(홈·고래 레이더와 중복)와 '지급 요일' 탭(홈 배당 달력과 같은 내용, 기간이 다른 횟수 비교라 오해 소지)을 뺌
 
 # ---------------- 1. 배당 지급률 ----------------
 with tabs[0]:
-    guide("배당을 얼마나 주고 있나?", "두 선의 높이는 1년으로 환산한 지급률입니다. 선이 갑자기 뛰거나 꺾이는 날, 특히 점선(운영 방식이 바뀐 날) 앞뒤를 보세요.")
-    st.markdown("배당 1회 금액을 **직전 지급일과의 경과일로 나눠** 1일 지급률로 맞춘 뒤 연율로 환산했습니다. "
-                "월요일에 주말 사흘 치를 몰아 주는 효과가 사라집니다.")
-    show_raw = st.checkbox("정규화 전 값도 보기 (BUIDL)", value=False)
+    guide("배당을 얼마나 주고 있나?", "두 선의 높이는 1년으로 환산한 지급률(월별 중앙값)입니다. 점선(운영 방식이 바뀐 날) 앞뒤를 보세요.")
+    st.markdown("배당 1회 금액을 **직전 지급일과의 경과일로 나눠** 하루치로 맞춘 뒤 1년으로 환산하고, **달마다 중앙값**으로 묶었습니다. "
+                "월요일에 주말 사흘 치를 몰아 주는 효과와 하루하루의 튐이 사라집니다.")
     fig = go.Figure()
-    if show_raw:
-        r = D["BUIDL"]["div"].dropna(subset=["daily_rate"])
-        fig.add_trace(go.Scatter(x=r["date_et"], y=r["med_ratio"] * 365 * 100, mode="markers",
-                                 marker=dict(size=4, color="#B0B0B0"), name="BUIDL 정규화 전"))
     for f in FUNDS:
-        r = D[f]["div"].dropna(subset=["daily_rate"])
-        fig.add_trace(go.Scatter(x=r["date_et"], y=r["annual_pct"], mode="lines",
-                                 line=dict(color=COLOR[f], width=2), name=f"{f} 정규화 후"))
-    fig.add_vline(x="2025-01-23", line_dash="dash", line_color="#666")
-    fig.add_annotation(x="2025-01-23", y=1, yref="paper", text="BUIDL 월배당 → 매일 배당", showarrow=False,
-                       xanchor="left", font=dict(size=11, color="#555"))
-    for u in D["upgrades"]["BENJI"]:
-        fig.add_vline(x=u, line_dash="dot", line_color=COLOR["BENJI"])
-    fig.update_layout(height=430, yaxis_title="연율 환산 지급률 (%)", yaxis_range=[0, 20 if show_raw else 8],
-                      legend=dict(orientation="h", y=-0.15), margin=dict(t=20))
-    st.plotly_chart(fig, width="stretch")
-    st.caption("점선(파랑) = BENJI 컨트랙트 업그레이드일. BENJI는 업그레이드 전 금요일에 주말분을 미리 지급해 "
-               "경과일 정규화 후에도 오르내림이 남습니다 (펀드 간 비교는 주 단위 합산이 안전).")
+        r = D[f]["div"].dropna(subset=["annual_pct"]).copy()
+        r["월"] = r["date_et"].dt.to_period("M").dt.to_timestamp()
+        m = r.groupby("월")["annual_pct"].median()
+        fig.add_trace(go.Scatter(x=m.index, y=m.values, mode="lines+markers", name=f, line=dict(color=COLOR[f], width=3),
+                                 marker=dict(size=6), hovertemplate="%{x|%Y-%m}<br>연 %{y:.2f}%<extra>" + f + "</extra>"))
+    events = [("2025-01-23", "BUIDL 월 1회 → 매일", COLOR["BUIDL"])] + [(u, "BENJI 업그레이드", COLOR["BENJI"]) for u in D["upgrades"]["BENJI"]]
+    for i, (x, label, c) in enumerate(events):
+        fig.add_vline(x=x, line_dash="dot", line_color=c)
+        fig.add_annotation(x=x, y=1 - 0.08 * i, yref="paper", text=label, showarrow=False, xanchor="left", font=dict(size=11, color=c))
+    fig.update_layout(yaxis=dict(title="1년 환산 지급률 (%)", rangemode="tozero"))
+    chart_tag("선 차트 Line chart (월별 중앙값)")
+    st.plotly_chart(style(fig, 400), width="stretch")
+    st.caption("BENJI는 업그레이드 전에는 금요일에 주말분을 미리 주는 방식이라 회차별 값이 크게 오르내립니다. 달 단위로 묶으면 두 펀드를 비교할 수 있습니다.")
 
 # ---------------- 2. 자금 흐름 ----------------
 with tabs[1]:
@@ -75,43 +52,20 @@ with tabs[1]:
     fig = px.bar(lf, x="월", y="금액(백만 달러)", color="구분", barmode="relative",
                  color_discrete_map={"신규 청약": "#2F5D8A", "클래스 전환 유입": "#E8C35A", "체인 유입": "#C9C9C9",
                                      "상환": "#8B1A1A", "클래스 전환 유출": "#D4A017", "체인 이동": "#9A9A9A"})
-    fig.add_trace(go.Scatter(x=mo["month"], y=mo["supply_end"] / 1e6, name="월말 잔고", yaxis="y2",
-                             line=dict(color="black", width=2)))
-    fig.update_layout(height=450, yaxis2=dict(overlaying="y", side="right", title="월말 잔고(백만 달러)"),
-                      legend=dict(orientation="h", y=-0.2), margin=dict(t=20))
-    st.plotly_chart(fig, width="stretch")
+    fig.add_trace(go.Scatter(x=mo["month"], y=mo["supply_end"] / 1e6, name="월말 잔고 (오른쪽 축)", yaxis="y2",
+                             line=dict(color="#E0A100", width=3), mode="lines+markers", marker=dict(size=5)))
+    fig.update_layout(yaxis2=dict(overlaying="y", side="right", title="월말 잔고(백만 달러)", showgrid=False),
+                      legend=dict(orientation="h", y=-0.2))
+    chart_tag("누적 막대 + 선 콤보 Stacked bar + line")
+    st.plotly_chart(style(fig, 450), width="stretch")
     tot = D[f]["flows"].groupby("class")["amount"].sum()
     burns = tot.reindex(["redemption", "swap_out", "bridge_out"]).fillna(0)
     if burns.sum() > 0:
         st.info(f"{f} 소각 {burns.sum() / 1e6:,.0f}백만 달러 중 실제 상환은 {burns['redemption'] / burns.sum() * 100:.1f}%입니다. "
                 "나머지는 다른 클래스로의 전환과 다른 체인으로의 이동이라, 사유 로그로 분리하지 않으면 상환액이 부풀려집니다.")
 
-# ---------------- 3. 지급 요일 ----------------
-with tabs[2]:
-    guide("문서대로 영업일에만 배당하나?", "토·일 막대입니다. BENJI는 업그레이드 뒤에만 토·일 막대가 있습니다.")
-    rows = []
-    b = D["BUIDL"]["div"]
-    for d, n in b[b["era"] == "daily"]["weekday_et"].value_counts().items():
-        rows.append({"요일": DAY_KO[d], "구분": "BUIDL (매일 배당기)", "지급 횟수": n})
-    j = D["BENJI"]["div"]
-    up = pd.Timestamp(D["upgrades"]["BENJI"][0]) if D["upgrades"]["BENJI"] else j["date_et"].max()
-    for lab, seg in [("BENJI 업그레이드 전", j[j["date_et"] < up]), ("BENJI 업그레이드 후", j[j["date_et"] > up])]:
-        for d, n in seg["weekday_et"].value_counts().items():
-            rows.append({"요일": DAY_KO[d], "구분": lab, "지급 횟수": n})
-    wf = pd.DataFrame(rows)
-    fig = px.bar(wf, x="요일", y="지급 횟수", color="구분", barmode="group",
-                 category_orders={"요일": list(DAY_KO.values())},
-                 color_discrete_sequence=["#8B1A1A", "#9DB4CC", "#2F5D8A"])
-    fig.update_layout(height=420, legend=dict(orientation="h", y=-0.15), margin=dict(t=20))
-    st.plotly_chart(fig, width="stretch")
-    pre, post = j[j["date_et"] < up], j[j["date_et"] > up]
-    wk = lambda x: x["weekday_et"].isin(["Saturday", "Sunday"]).mean() * 100
-    st.warning(f"BENJI 배당 지급 횟수 중 토·일 지급의 비중은 {up.date()} 컨트랙트 업그레이드 전 {wk(pre):.0f}%, 후 {wk(post):.0f}%입니다 "
-               "(배당률이 아니라 횟수 비중. 매일 지급하면 7일 중 2일이라 약 29%). "
-               "코드 업그레이드와 배당 운영 방식 변경이 같은 날 일어났습니다.")
-
 # ---------------- 4. 문서 대 온체인 ----------------
-with tabs[3]:
+with tabs[2]:
     guide("문서에 적힌 조건과 실제 지급이 어디서 다른가?", "왼쪽 문서와 오른쪽 기록을 비교하고, 🟠 '검토 필요' 항목부터 보세요.")
     st.markdown("투자설명서 원문 문장과 온체인 관측을 나란히 놓았습니다. 인용문은 **원문에 실제로 있는지 코드로 검사한 문장만** 넣습니다. "
                 "판정은 위반 여부가 아니라 **사람이 검토할 지점**을 표시합니다.")
@@ -132,7 +86,9 @@ with tabs[3]:
     st.caption("위 대조표는 사람이 원문을 확인해 만든 기준표입니다. 생성형 AI가 같은 대조를 자동으로 한 결과는 'AI 점검 리포트' 탭에 있습니다.")
 
 # ---------------- 5. AI 점검 리포트 ----------------
-with tabs[4]:
+STATUS_KO = {"verified": "원문 확인", "not_stated": "문서에 없음", "rejected_no_evidence": "근거 없음(버림)",
+             "rejected_unknown_id": "없는 문장 번호(버림)", "rejected_value_not_in_evidence": "근거에 값 없음(버림)"}
+with tabs[3]:
     guide("AI는 문서를 어떻게 읽고 판정했나?", "① 뽑은 조건과 근거 문장 → ② 규칙이 내린 판정 → ③ AI가 쓴 리포트 순서입니다.")
     ai = D["ai"]
     if ai is None:
@@ -158,7 +114,7 @@ with tabs[4]:
         st.markdown("##### ① 투자설명서에서 뽑은 조건")
         rows = [{"항목": FIELD_KO.get(k, k), "값": v["value"] if v["value"] is not None else "(추출 안 됨)",
                  "근거 문장": ", ".join(f"S{i}" for i in v["evidence_ids"]) or "-", "일치율": v["agreement"],
-                 "검사 결과": ", ".join(f"{s} {n}" for s, n in v["statuses"].items())} for k, v in t["terms"].items()]
+                 "검사 결과": ", ".join(f"{STATUS_KO.get(s, s)} {n}회" for s, n in v["statuses"].items())} for k, v in t["terms"].items()]
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         with st.expander("근거 문장 원문 보기"):
             for k, v in t["terms"].items():
@@ -199,25 +155,43 @@ with tabs[4]:
             st.caption("RTX 5070 Ti (VRAM 16GB) 실측. 32B는 VRAM을 넘어 일부가 CPU에서 돌아 느립니다.")
 
 # ---------------- 6. 이상 탐지 ----------------
-with tabs[5]:
-    guide("받은 지갑의 잔고로 설명되지 않는 배당이 있나?", "건수와 금액, 그리고 금액이 큰 지갑입니다. 원인은 아직 확인되지 않았습니다.")
-    fl = D["BUIDL"]["flows"]
-    dv = fl[fl["class"] == "dividend"]
-    mm = dv[dv["basis_mismatch"]]
-    a, b, c = st.columns(3)
-    a.metric("잔고로 설명 안 되는 배당", f"{len(mm):,}건", f"{len(mm) / len(dv) * 100:.1f}% of 배당 건수", delta_color="off")
-    b.metric("금액", f"${mm['amount'].sum() / 1e6:,.2f}M", f"{mm['amount'].sum() / dv['amount'].sum() * 100:.1f}% of 배당액",
-             delta_color="off")
-    c.metric("해당 지갑", f"{mm['dst'].nunique()}개")
-    st.markdown("기준: 배당 금액이 **'그 회차 지급률 × 직전 지급 이후 최고 잔고 × 3'** 을 넘으면 받은 지갑의 온체인 잔고로 설명되지 않는 배당으로 표시합니다.")
-    top = (mm.groupby("dst")["amount"].agg(["size", "sum"]).sort_values("sum", ascending=False).head(10)
-           .rename(columns={"size": "건수", "sum": "금액(달러)"}))
-    top.index.name = "지갑"
-    st.dataframe(top.style.format({"금액(달러)": "{:,.0f}"}), width="stretch")
-    st.caption("BUIDL만 해당합니다 (BENJI 0건). 원인은 아직 미해결 — 다른 클래스나 장부 밖 보유분에 대한 배당일 가능성.")
+with tabs[4]:
+    guide("받은 지갑의 잔고로 설명되지 않는 배당이 있나?", "펀드를 고르고, 비례에서 벗어난 배당이 몰린 지갑부터 보세요. 원인은 아직 확인되지 않았습니다.")
+    f = st.radio("펀드", FUNDS, horizontal=True, key="anom_fund")
+    fr = fairness(f, SIG)
+    bad = fr[~fr["fair"]]
+    a, b, c, d = st.columns(4)
+    a.metric("비례에서 벗어난 배당", f"{len(bad):,}건", f"전체 {len(fr):,}건의 {len(bad) / len(fr) * 100:.1f}%", delta_color="off")
+    b.metric("잔고로 설명 안 되는 금액", f"${(bad['amount'] - bad['expected']).clip(lower=0).sum() / 1e6:,.2f}M",
+             help="받은 금액 − (직전 잔고 × 그날 비율), 더 받은 쪽만 합계")
+    c.metric("해당 지갑", f"{bad['dst'].nunique()}개")
+    d.metric("직전 7일 거래가 있던 건", f"{bad['recent_move'].mean() * 100:.0f}%" if len(bad) else "-",
+             help="사고팔거나 옮긴 직후라 보유 일수만큼 나눠 계산했을 가능성")
+    st.markdown("기준: 배당마다 **받은 지갑의 직전 잔고 × 그날 다른 보유자들이 받은 비율**과 실제 받은 금액을 비교해 **±5% 밖**이면 벗어난 것으로 봅니다. "
+                "홈 '건강검진'과 '지갑·거래 조회'도 같은 기준입니다.")
+    if len(bad):
+        g = (bad.assign(초과=(bad["amount"] - bad["expected"]).clip(lower=0))
+             .groupby("dst").agg(건수=("amount", "size"), 받은_금액=("amount", "sum"), 잔고로_계산한_금액=("expected", "sum"), 초과=("초과", "sum"),
+                                 배수=("dev", lambda s: s.median() + 1), 직전거래=("recent_move", "mean"))
+             .sort_values("초과", ascending=False).head(10))
+        g.index = [short(x) for x in g.index]
+        fig = go.Figure(go.Bar(x=g["초과"][::-1] / 1e6, y=g.index[::-1], orientation="h", marker_color="#C0392B",
+                               text=[f"${v / 1e6:,.2f}M · {n}건" for v, n in zip(g["초과"][::-1], g["건수"][::-1])], textposition="outside",
+                               hovertemplate="%{y}<br>잔고로 설명 안 되는 금액 $%{x:,.2f}M<extra></extra>"))
+        fig.update_traces(cliponaxis=False)
+        fig.update_layout(xaxis=dict(title="잔고로 설명 안 되는 금액 (백만 달러)", range=[0, g["초과"].max() / 1e6 * 1.35]), yaxis=dict(title=None))
+        chart_tag("가로 막대 Horizontal bar chart")
+        st.plotly_chart(style(fig, 380), width="stretch")
+        st.dataframe(pd.DataFrame({"지갑": g.index, "벗어난 배당": g["건수"].values, "받은 금액($)": g["받은_금액"].round(0).values,
+                                   "잔고로 계산한 금액($)": g["잔고로_계산한_금액"].round(0).values,
+                                   "받은 ÷ 계산 (중앙값)": [f"{x:,.1f}배" for x in g["배수"]],
+                                   "직전 7일 거래": [f"{x * 100:.0f}%" for x in g["직전거래"]]}), hide_index=True, width="stretch")
+        st.caption("지갑 주소는 '써 보기 → 지갑·거래 조회'에 넣으면 회차별로 볼 수 있습니다. 몇 백 배씩 많이 받는 지갑은 이더리움 잔고 밖의 보유분(다른 체인·장부)까지 배당받는 것으로 보입니다.")
+    old = int(D[f]["flows"].query("`class` == 'dividend'")["basis_mismatch"].sum())
+    st.caption(f"참고: 전처리 단계의 더 느슨한 기준('지급률 × 직전 지급 이후 최고 잔고 × 3' 초과)으로는 {old:,}건입니다.")
 
 # ---------------- 7. 원천 데이터 ----------------
-with tabs[6]:
+with tabs[5]:
     guide("숫자를 직접 확인하고 싶다면?", "펀드, 구분, 기간을 고르면 해당 거래만 나옵니다. CSV와 Excel로 받을 수 있습니다.")
     f = st.radio("펀드", FUNDS, horizontal=True, key="raw_fund")
     fl = D[f]["flows"]

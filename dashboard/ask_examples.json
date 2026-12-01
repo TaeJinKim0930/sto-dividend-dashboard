@@ -1,0 +1,146 @@
+{
+ "배당은 언제 선언되고 언제 지급되나요?": {
+  "question": "배당은 언제 선언되고 언제 지급되나요?",
+  "answer": "펀드는 매일 최종 순자산가치(NAV) 계산 시 순투자소득에서 소득 배당을 선언하려고 합니다. 배당은 지급일에 순자산가치(NAV)로 추가 펀드 지분에 자동으로 재투자됩니다. 배당의 금액과 연방소득세 목적으로의 세금 성격은 배당이 지급될 때 알려집니다.",
+  "found": true,
+  "ok": true,
+  "evidence": [
+   "The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value (NAV) calculation.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
+   "Information on the amount and tax character of distributions The Fund will inform you of the amount of your income dividends at the time they are paid, and will advise you of their tax status for federal income tax purposes shortly after the close of each calendar year."
+  ],
+  "candidates": [
+   "The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value (NAV) calculation.",
+   "Distributions The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value calculation and reinvests them daily.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at net asset value on the payable date, which has the effect of compounding of dividends.",
+   "Each year the Fund intends to report to shareholders the portion of the income dividends paid by the Fund that are eligible for treatment as interest income.",
+   "In addition, the Fund files monthly with the SEC portfolio holdings and other information about the Fund and its portfolio as of the last business day of the preceding month (or any subsequent calendar day of such month) within five business days of the end of each month.",
+   "This income, less expenses incurred in the operation of the Fund, constitutes the Fund’s net investment income from which dividends may be paid to you.",
+   "Information on the amount and tax character of distributions The Fund will inform you of the amount of your income dividends at the time they are paid, and will advise you of their tax status for federal income tax purposes shortly after the close of each calendar year."
+  ],
+  "steps": [
+   "검색어: declare, income dividends, each day, paid, payable date, monthly",
+   "투자설명서에서 관련 문장 8개 찾음",
+   "1차 답 → 근거 확인 통과"
+  ],
+  "tries": 1,
+  "seconds": 7.0,
+  "model": "phi4:14b"
+ },
+ "주말이나 공휴일에도 펀드가 운영되나요?": {
+  "question": "주말이나 공휴일에도 펀드가 운영되나요?",
+  "answer": "펀드는 주말이나 공휴일에는 운영되지 않습니다. 펀드는 뉴욕 증권거래소(NYSE)와 연방준비은행 뉴욕지점(FRBNY)이 열려 있는 날에만 운영되며, 이들이 열리지 않는 주말이나 공휴일에는 펀드가 폐쇄됩니다.",
+  "found": true,
+  "ok": true,
+  "evidence": [
+   "Both the NYSE and FRBNY are also closed on weekends and may be closed because of an emergency or other unanticipated event.",
+   "The Fund is open for business and calculates its NAV every day on which both the New York Stock Exchange (NYSE) and the Federal Reserve Bank of New York (FRBNY) are open for business.",
+   "Therefore, the Fund will be closed on the days on which the following holidays are observed: New Year’s Day, Martin Luther King, Jr."
+  ],
+  "candidates": [
+   "Both the NYSE and FRBNY are also closed on weekends and may be closed because of an emergency or other unanticipated event.",
+   "The Fund is open for business and calculates its NAV every day on which both the New York Stock Exchange (NYSE) and the Federal Reserve Bank of New York (FRBNY) are open for business.",
+   "Therefore, the Fund will be closed on the days on which the following holidays are observed: New Year’s Day, Martin Luther King, Jr.",
+   "In the event the Federal Reserve wire payment system is open and the NYSE is open, the Fund may not calculate its NAV and may close for purchase or redemption transactions if—due to an emergency or other unanticipated event—the bond markets are closed for business as recommended by the Securities Industry and Financial Markets Association (SIFMA).",
+   "In the event the NYSE does not open for business because of an emergency or other unanticipated event, the Fund may, but is not required to, calculate its NAV and open for purchase or redemption transactions if the Federal Reserve wire payment system is open and the bond markets are open.",
+   "Pacific time (or such earlier time as described in the section entitled \"Calculating Share Price” below) on any day on which the Fund is open for business.",
+   "Pacific time (or such earlier time as described in the section entitled \"Calculating Share Price” below) on any day on which the Fund is open for business, proceeds will be sent to you by the method you request.",
+   "Voting Shares of Investment Companies Western Asset may utilize shares of open or closed-end investment companies to implement its investment strategies."
+  ],
+  "steps": [
+   "검색어: weekends, holidays, closed, NYSE, business day, open for business",
+   "투자설명서에서 관련 문장 8개 찾음",
+   "1차 답 → 근거 확인 통과"
+  ],
+  "tries": 1,
+  "seconds": 6.7,
+  "model": "phi4:14b"
+ },
+ "운용 보수(비용)는 얼마인가요?": {
+  "question": "운용 보수(비용)는 얼마인가요?",
+  "answer": "운용 보수(비용)는 총 연간 0.22%입니다. 이는 관리 수수료 0.15%와 기타 비용 0.07%로 구성됩니다. 수수료 면제 및/또는 운영 비용 환불 후 총 연간 운용 비용은 0.20%가 됩니다.",
+  "found": true,
+  "ok": true,
+  "evidence": [
+   "Annual Fund Operating Expenses (expenses that you pay each year as a percentage of the value of your investment) Management fees 0.15 % Distribution and service (12b-1) fees None Other expenses 0.07 % Total annual Fund operating expenses 0.22 % Fee waiver and/or expense reimbursement 1 - 0.02 % Total annual Fund operating expenses after fee waiver and/or expense reimbursement 0.20 % 1.",
+   "Management fees The Fund pays the investment manager a fee equal to an annual rate of 0.15% of the value of the Fund's average daily net assets."
+  ],
+  "candidates": [
+   "Annual Fund Operating Expenses (expenses that you pay each year as a percentage of the value of your investment) Management fees 0.15 % Distribution and service (12b-1) fees None Other expenses 0.07 % Total annual Fund operating expenses 0.22 % Fee waiver and/or expense reimbursement 1 - 0.02 % Total annual Fund operating expenses after fee waiver and/or expense reimbursement 0.20 % 1.",
+   "Advisers has agreed to waive fees and/or reimburse operating expenses (excluding certain non-routine expenses or costs, such as those relating to litigation, indemnification, reorganizations and liquidations) for the Fund so that the ratio of total annual fund operating expenses will not exceed 0.20% until July 31, 2027.",
+   "The investment manager has agreed to waive fees and/or reimburse operating expenses (excluding certain non-routine expenses or costs, such as those relating to litigation, indemnification, reorganizations and liquidations) for the Fund so that the ratio of total annual fund operating expenses will not exceed 0.20% until July 31, 2027.",
+   "The Example reflects adjustments made to the Fund's operating expenses due to the fee waivers and/or expense reimbursements by management for the 1 Year numbers only.",
+   "Management fees The Fund pays the investment manager a fee equal to an annual rate of 0.15% of the value of the Fund's average daily net assets.",
+   "For the last three fiscal years ended March 31, the Fund paid the following management fees: Fiscal Year Management Fees Earned ($) Management Fees Waived / Expenses Reimbursed ($) Management Fee Paid (After Waivers / Expenses Reimbursed) ($) 2026 1,164,339 177,705 986,634 2025 690,244 69,122 621,122 2024 295,511 56,245 239,266 Sub-Advisor The Fund's sub-advisor is Western Asset Management Company, LLC (Western Asset).",
+   "Fees and Expenses of the Fund These tables describe the fees and expenses that you may pay if you buy, hold and sell shares of the Fund.",
+   "Fees for special services will not increase the Fund's expenses."
+  ],
+  "steps": [
+   "검색어: management fees, annual fund operating expenses, expense, waive, reimburse",
+   "투자설명서에서 관련 문장 8개 찾음",
+   "1차 답 → 근거 확인 통과"
+  ],
+  "tries": 1,
+  "seconds": 6.3,
+  "model": "phi4:14b"
+ },
+ "배당은 현금으로 받나요, 재투자되나요?": {
+  "question": "배당은 현금으로 받나요, 재투자되나요?",
+  "answer": "투자설명서에 따르면, 소득 배당금과 자본이익 배당금은 자동으로 추가 지분으로 재투자됩니다. 이는 배당금의 복리 효과를 가져옵니다. 따라서 배당금은 일반적으로 현금으로 받지 않고 재투자됩니다. 그러나 재투자된 배당금도 완전히 과세됩니다.",
+  "found": true,
+  "ok": true,
+  "evidence": [
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at net asset value on the payable date, which has the effect of compounding of dividends.",
+   "Dividends, including dividends reinvested in additional shares of the fund will nonetheless be fully taxable, even if the number of shares in shareholders’ accounts has been reduced through share cancellation."
+  ],
+  "candidates": [
+   "Qualified dividends and the corporate dividends-received deduction Because the income of the Fund is primarily derived from investments earning interest rather than dividend income, generally none of its income dividends will be qualifying dividend income or dividends eligible for the corporate dividends-received deduction.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
+   "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at net asset value on the payable date, which has the effect of compounding of dividends.",
+   "The total returns represent the rate that an investor would have earned or lost on an investment in the Fund assuming reinvestment of dividends and capital gains.",
+   "Dividends, including dividends reinvested in additional shares of the fund will nonetheless be fully taxable, even if the number of shares in shareholders’ accounts has been reduced through share cancellation.",
+   "For example, if the transferor and the transferee each held the shares for 12 hours of a 24-hour NAV cycle, each would receive 50% of the dividend distribution for that NAV cycle.",
+   "The amount of any distribution will vary, and there is no guarantee the Fund will pay either income dividends or capital gain distributions.",
+   "If an investor becomes a Canadian, EU or EEA resident after purchasing shares of the Fund, the investor will not be able to purchase any additional shares of the Fund (other than reinvestment of dividends and capital gains)."
+  ],
+  "steps": [
+   "검색어: cash, dividends, reinvested, dividend reinvestment plan, DPR, cash distribution, elect, option",
+   "투자설명서에서 관련 문장 8개 찾음",
+   "1차 답 → 근거 확인 통과"
+  ],
+  "tries": 1,
+  "seconds": 6.8,
+  "model": "phi4:14b"
+ },
+ "토큰 1개 가격은 얼마로 유지되나요?": {
+  "question": "토큰 1개 가격은 얼마로 유지되나요?",
+  "answer": "토큰 1개의 가격은 일반적으로 $1.00로 유지되지만, 급격하고 예상치 못한 이자율 변동이 발생하면 토큰 가격이 $1.00 미만으로 떨어질 수 있습니다. 또한, 펀드가 NAV를 유동화시키면 안정적인 $1.00 토큰 가격을 유지하지 않고 가격이 변동할 수 있습니다.",
+  "found": true,
+  "ok": true,
+  "evidence": [
+   "A sharp and unexpected change in interest rates could cause the Fund’s share price to drop below a dollar.",
+   "A sharp and unexpected rise in interest rates could cause the Fund's share price to drop below a dollar.",
+   "If a fund were to float its NAV, it would no longer maintain a stable $1.00 share price and instead have a share price that fluctuates."
+  ],
+  "candidates": [
+   "The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value (NAV) calculation.",
+   "These procedures include a daily calculation of the extent of deviation, if any, of the Fund's net asset value calculated by using available market quotations from the Fund’s amortized cost per share.",
+   "Distributions The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value calculation and reinvests them daily.",
+   "A sharp and unexpected change in interest rates could cause the Fund’s share price to drop below a dollar.",
+   "A sharp and unexpected rise in interest rates could cause the Fund's share price to drop below a dollar.",
+   "The personal identifying information necessary to associate a given share with the record owner of that share will be maintained by the Fund’s transfer agent in a separate, traditional database that is not available to the public.",
+   "If a fund were to float its NAV, it would no longer maintain a stable $1.00 share price and instead have a share price that fluctuates.",
+   "GOVERNMENT MONEY FUND™ YOUR ACCOUNT Account Policies Calculating Share Price When you buy shares, you pay the NAV per share."
+  ],
+  "steps": [
+   "검색어: net asset value, NAV, maintained, dollar, one, share, fund",
+   "투자설명서에서 관련 문장 8개 찾음",
+   "1차 답 → 근거 확인 통과"
+  ],
+  "tries": 1,
+  "seconds": 6.7,
+  "model": "phi4:14b"
+ }
+}

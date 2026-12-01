@@ -16,7 +16,7 @@ import streamlit as st
 # 화면 파일은 매번 새로 읽히지만 common.py·qa.py는 한 번 import되면 서버가 꺼질 때까지 그대로 남는다.
 # 코드를 고쳐 올리면(배포·git pull) 예전 함수가 남아 NameError가 나므로, 파일이 바뀌었으면 다시 읽는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-for _name in ("common", "qa"):
+for _name in ("common", "qa", "whale_ai"):
     _m = sys.modules.get(_name)
     if _m is not None and getattr(_m, "_mtime", None) != os.path.getmtime(_m.__file__):
         importlib.reload(_m)
@@ -27,6 +27,7 @@ st.set_page_config(page_title="토큰화 펀드 배당 검증", page_icon=":mate
 pages = {
     "써 보기": [
         st.Page("views/home.py", title="홈", icon=":material/home:", default=True),
+        st.Page("views/whale.py", title="AI 고래 레이더", icon=":material/radar:"),
         st.Page("views/calc.py", title="배당 계산기", icon=":material/calculate:"),
         st.Page("views/ask.py", title="투자설명서 AI에게 묻기", icon=":material/forum:"),
         st.Page("views/lookup.py", title="지갑·거래 조회", icon=":material/search:"),

@@ -196,3 +196,54 @@ def health(f, sig):
                  (f"공식 문서 없이 확인 필요 {len(doc)}개" if nodoc else f"문서와 다른 점 {len(doc)}개") if doc else "문서와 다른 점 없음",
                  (", ".join(r["item"] for r in doc) + (" (공식 투자설명서 미확보)" if nodoc else "")) if doc else "확인한 항목이 문서와 일치"))
     return rows
+
+
+# ---------------- 고래 레이더 공통 ----------------
+WHALE = 1_000_000                     # 한 번에 100만 달러 이상 움직이면 '고래 거래'
+INFLOW = ("subscription", "swap_in", "bridge_in")
+OUTFLOW = ("redemption", "swap_out", "bridge_out")
+PALETTE = {"신규 청약": "#2E9E5B", "클래스 전환 유입": "#7BC8A4", "체인 유입": "#A8D5BA",
+           "상환": "#C0392B", "클래스 전환 유출": "#E59866", "체인 이동": "#F5B7B1", "지갑 간 이전": "#8E9AAF", "배당": "#E0A100"}
+
+
+def short(w):
+    return f"{w[:6]}…{w[-4:]}" if isinstance(w, str) and len(w) > 12 else str(w)
+
+
+def style(fig, height=None):
+    """모든 차트 공통 모양: 투명 배경, 옅은 격자, 깔끔한 여백."""
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(size=13), margin=dict(t=10, b=10, l=10, r=10),
+                      hoverlabel=dict(font_size=13), legend=dict(orientation="h", y=1.08, x=0))
+    fig.update_xaxes(gridcolor="rgba(128,128,128,0.18)", zeroline=False)
+    fig.update_yaxes(gridcolor="rgba(128,128,128,0.18)", zeroline=False)
+    if height:
+        fig.update_layout(height=height)
+    return fig
+
+
+@st.cache_data
+def whale_moves(f, sig, min_amt=WHALE):
+    D = data()
+    fl = D[f]["flows"]
+    m = fl[(fl["class"] != "dividend") & (fl["amount"] >= min_amt)].copy()
+    m["구분"] = m["class"].map(CLASS_KO)
+    m["방향"] = m["class"].map(lambda c: "유입" if c in INFLOW else ("유출" if c in OUTFLOW else "이동"))
+    m["누가"] = [short(d if c in INFLOW else s) for c, s, d in zip(m["class"], m["src"], m["dst"])]
+    return m.sort_values("ts_utc")
+
+
+@st.cache_data
+def monthly_holders(f, sig):
+    """지갑별 월말 잔고 (긴 표: 월, 지갑, 잔고)."""
+    D = data()
+    fl = D[f]["flows"]
+    a = pd.concat([fl[["date_et", "dst", "amount"]].rename(columns={"dst": "w"}),
+                   fl[["date_et", "src", "amount"]].rename(columns={"src": "w"}).assign(amount=lambda x: -x["amount"])])
+    a = a[a["w"] != ZERO]
+    a["월"] = a["date_et"].dt.to_period("M").dt.to_timestamp()
+    piv = a.pivot_table(index="월", columns="w", values="amount", aggfunc="sum").fillna(0).cumsum()
+    piv = piv.reindex(pd.date_range(piv.index.min(), piv.index.max(), freq="MS")).ffill()
+    out = piv.stack().rename("잔고").reset_index().rename(columns={"level_0": "월", "level_1": "지갑", "w": "지갑"})
+    out.columns = ["월", "지갑", "잔고"]
+    return out[out["잔고"] > 1]

@@ -39,6 +39,11 @@ for col, f in zip(hc, FUNDS):
             st.markdown(f"{':material/check_circle:' if s == 'ok' else ':material/error:'} **{title}**  \n"
                         f"<span style='font-size:0.85em;opacity:0.75'>{desc}</span>", unsafe_allow_html=True)
 
+with st.container(border=True):
+    b1, b2 = st.columns([3, 1], vertical_alignment="center")
+    b1.markdown("**이 검진 결과를 매일 디스코드로 받아 보세요.** 매일 수집이 끝나면 AI가 결론 한 줄, 달라진 점, 확인할 것을 요약해 공개 채널에 올립니다.")
+    b2.link_button("매일 브리핑 받기", "https://discord.gg/qKUCyV6CJ", icon=":material/notifications:", width="stretch")
+
 st.subheader("직접 해 보기")
 c1, c2, c3 = st.columns(3)
 with c1.container(border=True, height="stretch"):

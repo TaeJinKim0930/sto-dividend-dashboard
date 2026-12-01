@@ -129,3 +129,70 @@ def excel_bytes(f, classes, start, end, sig):
         D[f]["monthly"].to_excel(w, index=False, sheet_name=f"{f}_월별")
     return buf.getvalue()
 
+
+
+FAIR_TOL = 0.05   # 같은 회차 다른 보유자(중앙값)와 ±5% 안이면 '잔고에 비례해 받음'
+
+
+@st.cache_data
+def fairness(f, sig):
+    """배당 한 건마다: 받은 지갑의 직전 잔고 × 그 회차 비율(보유자 중앙값)과 실제 받은 금액 비교.
+    dev = 실제 ÷ 기대 − 1. 직전 7일 안에 그 지갑의 다른 거래(청약·상환·이전)가 있었는지도 표시."""
+    D = data()
+    fl, dv = D[f]["flows"], D[f]["div"]
+    d = fl[fl["class"] == "dividend"].merge(dv[["tx_hash", "med_ratio"]], on="tx_hash", how="left")
+    d = d[(d["bal_before"] > DUST) & d["med_ratio"].notna()].copy()
+    d["expected"] = d["bal_before"] * d["med_ratio"]
+    d["dev"] = d["amount"] / d["expected"] - 1
+    d["fair"] = d["dev"].abs() <= FAIR_TOL
+    other = fl[fl["class"] != "dividend"]
+    moves = pd.concat([other[["dst", "date_et"]].rename(columns={"dst": "w"}), other[["src", "date_et"]].rename(columns={"src": "w"})])
+    moves = moves[moves["w"] != ZERO]
+    last_move = {}
+    for w, g in moves.groupby("w"):
+        last_move[w] = g["date_et"].sort_values().values
+    import numpy as np
+    def recent(r):
+        arr = last_move.get(r["dst"])
+        if arr is None:
+            return False
+        t = np.datetime64(r["date_et"])
+        i = np.searchsorted(arr, t, side="right")
+        return i > 0 and (t - arr[i - 1]) <= np.timedelta64(7, "D")
+    d["recent_move"] = d.apply(recent, axis=1)
+    return d
+
+
+def health(f, sig):
+    """펀드 건강검진: 화면에 바로 쓸 수 있게 항목별 (상태, 제목, 설명)."""
+    D = data()
+    dv = D[f]["div"].sort_values("date_et")
+    last = dv["date_et"].max()
+    r30 = dv[dv["date_et"] > last - pd.Timedelta(days=30)]
+    gaps = r30["date_et"].diff().dt.days.dropna()
+    longest = int(gaps.max()) if len(gaps) else 0
+    fr = fairness(f, sig)
+    fair_pct = fr["fair"].mean() * 100
+    recon = {}
+    p = CLEAN / "checks.txt"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            m = re.match(rf"\[{f.lower()}\] (발행|소각) 합계 대사: .* 차이 ([\d.]+)", line)
+            if m:
+                recon[m.group(1)] = float(m.group(2))
+    doc = [r for r in D["doc"] if r["fund"] == f and "검토" in r["verdict"]]
+    rows = []
+    rows.append(("ok" if longest <= 4 else "warn", f"배당이 끊기지 않음 (최근 30일 {len(r30)}회)",
+                 f"마지막 지급 {last.date()}, 지급 사이 가장 긴 공백 {longest}일" + (" (주말·공휴일 포함)" if longest > 1 else "")))
+    if recon:
+        z = all(v == 0 for v in recon.values())
+        rows.append(("ok" if z else "warn", "장부가 맞음" if z else "장부 차이 있음",
+                     "블록체인의 발행·소각 합계와 우리가 분류한 합계의 차이 " + ", ".join(f"{k} {v:,.2f}" for k, v in recon.items())))
+    rows.append(("ok" if fair_pct >= 95 else "warn", f"잔고에 비례해 받은 배당 {fair_pct:.0f}%",
+                 f"배당 {len(fr):,}건 중 같은 날 다른 보유자와 ±5% 안의 비율로 받은 건" +
+                 ("" if fair_pct >= 95 else ". 나머지는 '지갑·거래 조회'에서 지갑별로 확인")))
+    nodoc = doc and all("미확보" in r["verdict"] for r in doc)
+    rows.append(("warn" if doc else "ok",
+                 (f"공식 문서 없이 확인 필요 {len(doc)}개" if nodoc else f"문서와 다른 점 {len(doc)}개") if doc else "문서와 다른 점 없음",
+                 (", ".join(r["item"] for r in doc) + (" (공식 투자설명서 미확보)" if nodoc else "")) if doc else "확인한 항목이 문서와 일치"))
+    return rows

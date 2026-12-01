@@ -34,6 +34,10 @@ def examples(sig):
         out[f"{f}: 배당을 가장 많이 받은 지갑"] = w["wallet"].iloc[0]
         fl = D[f]["flows"]
         out[f"{f}: 가장 최근 배당 거래"] = fl[fl["class"] == "dividend"].sort_values("ts_utc")["tx_hash"].iloc[-1]
+    fr = fairness("BUIDL", sig)
+    bad = fr[~fr["fair"]].groupby("dst").size().sort_values(ascending=False)
+    if len(bad):
+        out["BUIDL: 잔고와 어긋나게 배당 받은 지갑"] = bad.index[0]
     fl = D["BUIDL"]["flows"]
     out["BUIDL: 가장 최근 상환 거래"] = fl[fl["class"] == "redemption"].sort_values("ts_utc")["tx_hash"].iloc[-1]
     return out
@@ -100,6 +104,32 @@ for f in FUNDS:
                                    line=dict(color=COLOR[f], width=2), hovertemplate="%{x|%Y-%m-%d}<br>$%{y:,.2f}<extra></extra>"))
         fig.update_layout(height=260, margin=dict(t=10, b=10, l=10, r=10), yaxis=dict(title="잔고($)", gridcolor=GRID, tickformat=",.0f"))
         st.plotly_chart(fig, width="stretch")
+        # ---- 내 배당은 제대로 계산됐나 ----
+        fr = fairness(f, data_signature())
+        fr = fr[fr["dst"].str.lower() == q]
+        if len(fr):
+            n_ok, n = int(fr["fair"].sum()), len(fr)
+            st.markdown("**내 배당은 제대로 계산됐나**")
+            st.caption("배당마다 '이 지갑의 직전 잔고 × 그날 다른 보유자들이 받은 비율'로 받아야 할 금액을 계산해 실제 받은 금액과 비교합니다 (±5% 안이면 비례).")
+            if n_ok == n:
+                st.success(f"배당 {n:,}번 모두 같은 날 다른 보유자와 같은 비율로 받았습니다.")
+            else:
+                bad = fr[~fr["fair"]]
+                rm = int(bad["recent_move"].sum())
+                (st.success if n_ok / n >= 0.95 else st.warning)(
+                    f"배당 {n:,}번 중 **{n_ok:,}번**은 다른 보유자와 같은 비율, **{n - n_ok:,}번**은 달랐습니다. "
+                    + (f"달랐던 {n - n_ok:,}번 중 {rm:,}번은 직전 7일 안에 이 지갑에 사고팔거나 옮긴 거래가 있었습니다 (보유 일수만큼 나눠 계산했을 가능성)." if rm else ""))
+                more = bad[bad["dev"] > 0]
+                if len(more) and more["dev"].median() > 1:
+                    st.caption(f"받은 금액이 잔고로 계산한 금액의 중간값 {more['dev'].median() + 1:,.0f}배입니다. 이 지갑의 이더리움 잔고 밖의 보유분(다른 체인·장부)까지 배당을 받는 것으로 보입니다. 잘못이라는 뜻은 아니며 담당자 확인 대상입니다.")
+                show = bad.sort_values("date_et", ascending=False).head(15)
+                st.dataframe(pd.DataFrame({
+                    "날짜": show["date_et"].dt.date, "직전 잔고($)": show["bal_before"].round(2),
+                    "받아야 할 금액($)": show["expected"].round(4), "받은 금액($)": show["amount"].round(4),
+                    "차이": [f"{d + 1:,.0f}배" if d >= 1 else f"{d * 100:+.1f}%" for d in show["dev"]],
+                    "직전 7일 거래": show["recent_move"].map({True: "있음", False: "없음"})}),
+                    hide_index=True, width="stretch")
+                st.caption("비례에서 벗어난 배당 중 최근 15건")
         kinds = mine["class"].map(CLASS_KO).value_counts()
         st.caption("거래 종류: " + " · ".join(f"{k} {v:,}건" for k, v in kinds.items()))
         recent = mine.tail(20).iloc[::-1]

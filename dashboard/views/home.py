@@ -24,6 +24,21 @@ st.markdown("블랙록 **BUIDL**과 프랭클린템플턴 **BENJI**는 펀드 �
             "이 사이트는 **투자설명서에 적힌 배당 조건**과 **블록체인에 남은 실제 지급 기록**을 매일 자동으로 비교합니다.")
 st.caption(f"데이터 기준일 {last} (미국 동부) · 매일 자동 갱신 · 출처: 블록체인 기록(Blockscout, Etherscan), 미국 SEC 공시")
 
+st.subheader("오늘의 펀드 건강검진")
+st.caption("블록체인 기록으로 매일 자동 점검합니다. 이더리움에 있는 부분만 봅니다 (BENJI는 다른 블록체인에도 발행됨).")
+SIG = data_signature()
+hc = st.columns(len(FUNDS))
+for col, f in zip(hc, FUNDS):
+    rows = health(f, SIG)
+    n_ok = sum(s == "ok" for s, _, _ in rows)
+    with col.container(border=True, height="stretch"):
+        h1, h2 = st.columns([2, 1])
+        h1.markdown(f"**{f}**")
+        h2.badge(f"{n_ok}/{len(rows)} 통과", color="green" if n_ok == len(rows) else "orange")
+        for s, title, desc in rows:
+            st.markdown(f"{':material/check_circle:' if s == 'ok' else ':material/error:'} **{title}**  \n"
+                        f"<span style='font-size:0.85em;opacity:0.75'>{desc}</span>", unsafe_allow_html=True)
+
 st.subheader("직접 해 보기")
 c1, c2, c3 = st.columns(3)
 with c1.container(border=True, height="stretch"):

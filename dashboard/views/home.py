@@ -27,7 +27,7 @@ HOME_NOTES = (whale_ai.load().get("_home") or {}).get("charts") or {}
 def note(key):
     n = HOME_NOTES.get(key)
     if n and n.get("text"):
-        st.info(f"**AI 해설** · {n['text']}", icon=":material/smart_toy:")
+        st.info(f"**AI 해설** · {md_safe(n['text'])}", icon=":material/smart_toy:")
 
 
 st.title("토큰화 펀드 배당, 약속대로 들어오고 있을까?")
@@ -74,6 +74,7 @@ if len(mk):
                               color=["#E0A100" if n in market.OURS else "rgba(0,0,0,0.6)" for n in mk["name"]]),
                     cornerradius=6, showscale=False),
         textfont=dict(size=15, color="white"), tiling=dict(pad=2), sort=True))
+    chart_tag("트리맵 Treemap (시장 지도)")
     st.plotly_chart(style(fig, 420), width="stretch")
     when = (snap.get("fetched") or "")[:16].replace("T", " ")
     st.caption(f"상자 크기 = 발행 규모(시가총액), 색 = {'7일' if use7 else '24시간'} 규모 변화 (늘면 초록, 줄면 빨강), 노란 테두리 ★ = 이 사이트가 검증하는 펀드. "
@@ -139,6 +140,7 @@ with st.container(border=True):
                       yaxis=dict(title="잔액 (만 원)", gridcolor=GRID, tickformat=",.0f",
                                  range=[1000 - 2, max(vb.max(), vj.max()) / 1e4 * 1.004]), xaxis=dict(gridcolor=GRID))
     style(fig)
+    chart_tag("영역 선 차트 Area line")
     st.plotly_chart(fig, width="stretch")
     st.caption("배당이 새 토큰으로 들어와 다시 배당을 받는 구조(복리)를 실제 지급 기록 그대로 계산. 세금·환율 제외, 과거 기록이며 미래 수익을 보장하지 않음.")
 
@@ -178,6 +180,7 @@ with st.container(border=True):
     st.markdown(f"#### BENJI는 {up.date()}부터 토·일에도 배당을 줍니다. 투자설명서에는 '영업일마다'라고 적혀 있습니다")
     st.badge("검토 필요: 위반인지는 담당자가 판단", color="orange")
     note("benji_cal")
+    chart_tag("캘린더 히트맵 Calendar heatmap")
     st.plotly_chart(calendar("BENJI", j["date_et"].min(), COLOR["BENJI"], [(up, "컨트랙트 업그레이드")]), width="stretch")
     st.caption(f"칸 하나 = 하루, 색칠된 칸 = 배당이 들어온 날, 노란 테두리 = 토·일(문서상 휴장일). 업그레이드 뒤 배당 {len(post)}회 중 {wk_after}회가 토·일. "
                "투자설명서 원문: 'declare income dividends ... each day when it makes its final NAV calculation' (NAV는 영업일에만 계산).")
@@ -186,6 +189,7 @@ with st.container(border=True):
     st.markdown("#### BUIDL은 2025년 1월부터 배당을 한 달에 한 번이 아니라 영업일마다 줍니다")
     note("buidl_cal")
     b0 = D["BUIDL"]["div"]["date_et"].min()
+    chart_tag("캘린더 히트맵 Calendar heatmap")
     st.plotly_chart(calendar("BUIDL", b0, COLOR["BUIDL"], [("2025-01-23", "월 1회 → 매일")]), width="stretch")
     st.caption("2025년 1월 전에는 한 달에 한 칸, 그 뒤로는 평일 칸이 촘촘히 채워집니다. 토·일분은 월요일에 몰아서 지급합니다. "
                "BUIDL은 공식 투자설명서를 구하지 못해 '검토 필요 (문서 미확보)'로 둡니다.")

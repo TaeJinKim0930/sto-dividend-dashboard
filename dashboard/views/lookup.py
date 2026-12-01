@@ -103,6 +103,7 @@ for f in FUNDS:
         fig = go.Figure(go.Scatter(x=mine["date_et"], y=mine["잔고"], mode="lines", line_shape="hv",
                                    line=dict(color=COLOR[f], width=2), hovertemplate="%{x|%Y-%m-%d}<br>$%{y:,.2f}<extra></extra>"))
         fig.update_layout(height=260, margin=dict(t=10, b=10, l=10, r=10), yaxis=dict(title="잔고($)", gridcolor=GRID, tickformat=",.0f"))
+        chart_tag("계단형 선 차트 Step line")
         st.plotly_chart(fig, width="stretch")
         # ---- 내 배당은 제대로 계산됐나 ----
         fr = fairness(f, data_signature())

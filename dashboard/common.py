@@ -247,3 +247,8 @@ def monthly_holders(f, sig):
     out = piv.stack().rename("잔고").reset_index().rename(columns={"level_0": "월", "level_1": "지갑", "w": "지갑"})
     out.columns = ["월", "지갑", "잔고"]
     return out[out["잔고"] > 1]
+
+
+def chart_tag(kind, lib="Plotly"):
+    """차트 위에 '무슨 차트로 그렸는지' 표시 (관제실 박스의 '출처: 오픈소스' 표기와 같은 방식)."""
+    st.badge(f"{kind} · {lib}", icon=":material/insert_chart:", color="gray")

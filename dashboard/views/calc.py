@@ -53,6 +53,7 @@ with c2:
                              name=f"예금 {bank:.1f}% (단리)", line=dict(color="#888", width=2, dash="dash")))
     fig.update_layout(height=330, margin=dict(t=10, b=10, l=10, r=10), legend=dict(orientation="h", y=1.1),
                       yaxis=dict(title="잔액 (원)", tickformat=",.0f", gridcolor=GRID), xaxis=dict(gridcolor=GRID))
+    chart_tag("계단형 선 차트 Step line + 비교선")
     st.plotly_chart(fig, width="stretch")
 
 with st.expander("어떻게 계산했나요?"):

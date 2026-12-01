@@ -40,7 +40,7 @@ NOTES = (whale_ai.load().get(f) or {}).get("charts") or {}
 def note(key):
     n = NOTES.get(key)
     if n and n.get("text"):
-        st.info(f"**AI 해설** · {n['text']}", icon=":material/smart_toy:")
+        st.info(f"**AI 해설** · {md_safe(n['text'])}", icon=":material/smart_toy:")
 
 
 # ---------------- AI 고래 브리핑 ----------------
@@ -59,9 +59,9 @@ with st.container(border=True):
                 box.update(label=f"완료 ({cache['seconds']}초)", state="complete", expanded=False)
     if cache and cache.get("brief"):
         b = cache["brief"]
-        st.markdown(f"#### {b['headline']}")
+        st.markdown(f"#### {md_safe(b['headline'])}")
         for p in b["points"]:
-            st.markdown(f"- {p}")
+            st.markdown(f"- {md_safe(p)}")
         st.badge("숫자·표현 확인 통과" if cache["ok"] else "확인 통과 못 함: 아래 사실을 직접 보세요",
                  icon=":material/check:" if cache["ok"] else None, color="green" if cache["ok"] else "orange")
         st.caption(f"{cache['model']} · {cache['made']} 작성 (데이터 {cache['data_date']}까지) · " + " → ".join(cache["steps"]) +
@@ -100,6 +100,7 @@ fig = go.Figure(go.Treemap(
     marker=dict(colors=top_["색"], colorscale=[[0, "#C0392B"], [0.5, "#3A3F47"], [1, "#2E9E5B"]], cmid=0, cmin=-20, cmax=20,
                 line=dict(width=2, color="rgba(0,0,0,0.6)"), cornerradius=6, showscale=False),
     textfont=dict(size=15, color="white"), tiling=dict(pad=2), sort=True))
+chart_tag("트리맵 Treemap (보유 지도)")
 st.plotly_chart(style(fig, 440), width="stretch")
 st.caption(f"상자 크기 = 지금 잔고, 색 = 30일 전보다 늘었으면 초록·줄었으면 빨강 (주식 시장 지도처럼). 상위 {TOPN}개 지갑만 따로, 나머지는 '기타'로 묶음. "
            f"가장 큰 지갑 하나가 {top_['비중'].iloc[0]:.1f}%를 갖고 있습니다.")
@@ -119,6 +120,7 @@ fig.update_yaxes(categoryorder="total ascending", title=None)
 fig.update_layout(showlegend=False)
 if fig.layout.updatemenus:
     fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"] = 500
+chart_tag("애니메이션 막대 순위 Bar chart race")
 st.plotly_chart(style(fig, 460), width="stretch")
 st.caption("▶ 재생을 누르면 월말마다 잔고 상위 10개 지갑이 바뀌는 모습이 나옵니다.")
 
@@ -141,6 +143,7 @@ fig = go.Figure(go.Sankey(node=dict(label=[f"{l}  ${v / 1e6:,.0f}M" if i != mid 
                                      color=colors, pad=18, thickness=18),
                           link=dict(source=src, target=dst, value=val, color="rgba(128,128,128,0.25)",
                                     hovertemplate="%{source.label} → %{target.label}<br>$%{value:,.0f}<extra></extra>")))
+chart_tag("생키 다이어그램 Sankey diagram")
 st.plotly_chart(style(fig, 380), width="stretch")
 st.caption("왼쪽에서 펀드로 들어온 돈(청약·전환·배당), 오른쪽으로 나간 돈(상환·전환·체인 이동). 펀드가 생긴 뒤 전체 합계.")
 
@@ -163,6 +166,7 @@ fig.update_layout(xaxis=dict(title=None, range=[x0, x1], tickformat="%Y-%m", dti
                              tickvals=[1e6, 3e6, 1e7, 3e7, 1e8, 3e8], ticktext=["$1M", "$3M", "$10M", "$30M", "$100M", "$300M"]),
                   legend=dict(y=1.2))
 fig.update_traces(cliponaxis=True)
+chart_tag("버블 차트 Bubble chart (로그 축)")
 st.plotly_chart(style(fig, 460), width="stretch")
 st.caption(f"동그라미 하나 = 한 번에 ${WHALE / 1e6:.0f}M 이상 움직인 거래. 크기와 높이가 금액. 오른쪽 위 버튼으로 기간을 좁힐 수 있습니다. "
            f"데이터는 {end.date()}까지 (이후는 비어 있음).")

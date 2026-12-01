@@ -19,10 +19,66 @@ def growth(f, days=365, amount=10_000_000):
     return s["date_et"], val
 
 
+
+import whale_ai
+HOME_NOTES = (whale_ai.load().get("_home") or {}).get("charts") or {}
+
+
+def note(key):
+    n = HOME_NOTES.get(key)
+    if n and n.get("text"):
+        st.info(f"**AI 해설** · {n['text']}", icon=":material/smart_toy:")
+
+
 st.title("토큰화 펀드 배당, 약속대로 들어오고 있을까?")
 st.markdown("블랙록 **BUIDL**과 프랭클린템플턴 **BENJI**는 펀드 지분을 블록체인 토큰으로 발행하고, 배당도 토큰으로 지급합니다. "
             "이 사이트는 **투자설명서에 적힌 배당 조건**과 **블록체인에 남은 실제 지급 기록**을 매일 자동으로 비교합니다.")
 st.caption(f"데이터 기준일 {last} (미국 동부) · 매일 자동 갱신 · 출처: 블록체인 기록(Blockscout, Etherscan), 미국 SEC 공시")
+
+# ---------------- 시장 지도: 토큰화 국채·MMF 중 어디쯤인가 ----------------
+import market
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def market_rows():
+    snap, src = market.load(live=True)
+    return snap, src, market.change7d()
+
+
+snap, msrc, c7 = market_rows()
+mk = pd.DataFrame(snap["rows"])
+if len(mk):
+    mk = mk[mk["mcap"] > 0].sort_values("mcap", ascending=False).reset_index(drop=True)
+    use7 = len(c7) >= 3
+    mk["변화"] = [c7.get(n) if use7 else c for n, c in zip(mk["name"], mk["chg24h"])]
+    mk["변화"] = mk["변화"].fillna(0.0)
+    rank = {n: i + 1 for i, n in enumerate(mk["name"])}
+    total = mk["mcap"].sum()
+    b_rank, b_cap = rank.get("BUIDL"), mk.loc[mk["name"] == "BUIDL", "mcap"].sum()
+    st.subheader("토큰화 국채·MMF 시장 지도")
+    trad = mk[mk["issuer"].isin(market.TRADITIONAL)]
+    top_trad = len(trad) and trad.iloc[0]["name"] == "BUIDL"
+    head = (f"BUIDL은 이 시장에서 {b_rank}위 (${b_cap / 1e9:,.2f}B, 전체의 {b_cap / total * 100:.0f}%)"
+            + (", 전통 자산운용사 펀드 중에서는 가장 큽니다" if top_trad else "") if b_rank else "토큰화 국채·MMF 시장")
+    st.markdown(f"#### {head}")
+    note("market")
+    lab = [("★ " if n in market.OURS else "") + n for n in mk["name"]]
+    fig = go.Figure(go.Treemap(
+        labels=lab, parents=[""] * len(mk), values=mk["mcap"],
+        customdata=list(zip(mk["issuer"], mk["kind"], mk["변화"], [f"${v / 1e9:,.2f}B" if v >= 1e9 else f"${v / 1e6:,.0f}M" for v in mk["mcap"]])),
+        texttemplate="<b>%{label}</b><br>%{customdata[0]}<br>%{customdata[3]}<br>%{customdata[2]:+.2f}%",
+        hovertemplate="<b>%{label}</b> · %{customdata[0]}<br>%{customdata[1]}<br>규모 $%{value:,.0f}<br>"
+                      + ("7일" if use7 else "24시간") + " 규모 변화 %{customdata[2]:+.2f}%<extra></extra>",
+        marker=dict(colors=mk["변화"].clip(-2, 2), colorscale=[[0, "#C0392B"], [0.5, "#3A3F47"], [1, "#2E9E5B"]], cmid=0, cmin=-2, cmax=2,
+                    line=dict(width=[5 if n in market.OURS else 1.5 for n in mk["name"]],
+                              color=["#E0A100" if n in market.OURS else "rgba(0,0,0,0.6)" for n in mk["name"]]),
+                    cornerradius=6, showscale=False),
+        textfont=dict(size=15, color="white"), tiling=dict(pad=2), sort=True))
+    st.plotly_chart(style(fig, 420), width="stretch")
+    when = (snap.get("fetched") or "")[:16].replace("T", " ")
+    st.caption(f"상자 크기 = 발행 규모(시가총액), 색 = {'7일' if use7 else '24시간'} 규모 변화 (늘면 초록, 줄면 빨강), 노란 테두리 ★ = 이 사이트가 검증하는 펀드. "
+               f"출처: CoinGecko 공개 API ({msrc}, {when} UTC). 규모는 모든 블록체인 합계라, 이 사이트가 검증하는 이더리움 부분(BUIDL ${D['BUIDL']['bal'].sum() / 1e6:,.0f}M)보다 큽니다. "
+               "BENJI는 CoinGecko에 규모 자료가 없어 빠져 있습니다.")
 
 st.subheader("오늘의 펀드 건강검진")
 st.caption("블록체인 기록으로 매일 자동 점검합니다. 이더리움에 있는 부분만 봅니다 (BENJI는 다른 블록체인에도 발행됨).")
@@ -68,6 +124,7 @@ st.subheader("한눈에 보는 결과")
 (xb, vb), (xj, vj) = growth("BUIDL"), growth("BENJI")
 gb, gj = vb.iloc[-1] - 1e7, vj.iloc[-1] - 1e7
 with st.container(border=True):
+    note("growth")
     st.markdown(f"#### 최근 1년, 1,000만 원을 넣어 뒀다면 배당으로 BUIDL은 약 {gb / 1e4:,.0f}만 원, BENJI는 약 {gj / 1e4:,.0f}만 원이 늘었습니다")
     fig = go.Figure()
     for f, x, v in (("BUIDL", xb, vb), ("BENJI", xj, vj)):
@@ -120,12 +177,14 @@ wk_after = int(post["weekday_et"].isin(["Saturday", "Sunday"]).sum())
 with st.container(border=True):
     st.markdown(f"#### BENJI는 {up.date()}부터 토·일에도 배당을 줍니다. 투자설명서에는 '영업일마다'라고 적혀 있습니다")
     st.badge("검토 필요: 위반인지는 담당자가 판단", color="orange")
+    note("benji_cal")
     st.plotly_chart(calendar("BENJI", j["date_et"].min(), COLOR["BENJI"], [(up, "컨트랙트 업그레이드")]), width="stretch")
     st.caption(f"칸 하나 = 하루, 색칠된 칸 = 배당이 들어온 날, 노란 테두리 = 토·일(문서상 휴장일). 업그레이드 뒤 배당 {len(post)}회 중 {wk_after}회가 토·일. "
                "투자설명서 원문: 'declare income dividends ... each day when it makes its final NAV calculation' (NAV는 영업일에만 계산).")
 
 with st.container(border=True):
     st.markdown("#### BUIDL은 2025년 1월부터 배당을 한 달에 한 번이 아니라 영업일마다 줍니다")
+    note("buidl_cal")
     b0 = D["BUIDL"]["div"]["date_et"].min()
     st.plotly_chart(calendar("BUIDL", b0, COLOR["BUIDL"], [("2025-01-23", "월 1회 → 매일")]), width="stretch")
     st.caption("2025년 1월 전에는 한 달에 한 칸, 그 뒤로는 평일 칸이 촘촘히 채워집니다. 토·일분은 월요일에 몰아서 지급합니다. "

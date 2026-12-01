@@ -65,12 +65,14 @@ def search(keywords, k=TOP):
     return [(i, sents[i]) for _, i in sorted(scores, reverse=True)[:k]]
 
 
-def chat(system, user, extra=()):
+def chat(system, user, extra=(), model=None):
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}, *extra]
-    body = json.dumps({"model": MODEL, "messages": msgs, "stream": False, "format": "json",
-                       "options": {"temperature": 0.1}}).encode()
+    req_body = {"model": model or MODEL, "messages": msgs, "stream": False, "format": "json", "options": {"temperature": 0.1}}
+    if model and model.startswith("gemma4"):
+        req_body["think"] = False      # gemma4는 생각 단계에서 답을 다 써 버려 본문이 비는 경우가 있음
+    body = json.dumps(req_body).encode()
     req = urllib.request.Request(OLLAMA + "/api/chat", data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=180) as r:
+    with urllib.request.urlopen(req, timeout=300) as r:
         return json.loads(r.read())["message"]["content"]
 
 

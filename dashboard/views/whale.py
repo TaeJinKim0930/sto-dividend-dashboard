@@ -32,6 +32,17 @@ k3.metric("최근 30일 큰 유입", f"${recent.loc[recent['방향'] == '유입'
 k4.metric("최근 30일 큰 유출", f"${recent.loc[recent['방향'] == '유출', 'amount'].sum() / 1e6:,.1f}M",
           f"{(recent['방향'] == '유출').sum()}건", delta_color="off")
 
+
+# ---------------- 차트마다 AI 해설 (매일 갱신, whale_ai.py) ----------------
+NOTES = (whale_ai.load().get(f) or {}).get("charts") or {}
+
+
+def note(key):
+    n = NOTES.get(key)
+    if n and n.get("text"):
+        st.info(f"**AI 해설** · {n['text']}", icon=":material/smart_toy:")
+
+
 # ---------------- AI 고래 브리핑 ----------------
 cache = whale_ai.load().get(f)
 with st.container(border=True):
@@ -64,22 +75,38 @@ with st.container(border=True):
 
 # ---------------- 누가 쥐고 있나: 트리맵 ----------------
 st.subheader("누가 펀드를 쥐고 있나")
-w = D[f]["wallets"].set_index("wallet")
-tm = bal.rename("잔고").reset_index().rename(columns={"index": "지갑", "dst": "지갑"})
+note("treemap")
+fl_ = D[f]["flows"]
+prev = whale_ai.balances_at(fl_, end - pd.Timedelta(days=30))
+tm = bal.rename("잔고").reset_index()
 tm.columns = ["지갑", "잔고"]
-tm["유형"] = ["운영 지갑" if w["special"].get(x, False) else ("큰손" if v >= WHALE else "일반 보유자") for x, v in zip(tm["지갑"], tm["잔고"])]
-tm["이름"] = tm["지갑"].map(short)
-tm["비중"] = tm["잔고"] / tm["잔고"].sum() * 100
-fig = px.treemap(tm, path=[px.Constant(f"{f} 전체 ${tm['잔고'].sum() / 1e6:,.1f}M"), "유형", "이름"], values="잔고",
-                 color="유형", color_discrete_map={"큰손": "#1F4E79", "일반 보유자": "#7FA7C9", "운영 지갑": "#E0A100", "(?)": "#444"},
-                 custom_data=["비중"])
-fig.update_traces(texttemplate="<b>%{label}</b><br>%{value:$,.2s}", hovertemplate="%{label}<br>%{value:$,.0f}<extra></extra>",
-                  marker=dict(cornerradius=4))
-st.plotly_chart(style(fig, 420), width="stretch")
-st.caption(f"상자 크기 = 지금 잔고. 가장 큰 지갑 하나가 {tm['비중'].iloc[0]:.1f}%를 갖고 있습니다.")
+tm = tm[tm["잔고"] >= 1]
+tm["30일 전"] = tm["지갑"].map(prev).fillna(0)
+tm["변화"] = [((v / p - 1) * 100) if p > 1 else 100.0 for v, p in zip(tm["잔고"], tm["30일 전"])]
+TOPN = 12
+top_ = tm.head(TOPN).copy()
+rest = tm.iloc[TOPN:]
+if len(rest):
+    top_ = pd.concat([top_, pd.DataFrame([{"지갑": f"기타 {len(rest)}개", "잔고": rest["잔고"].sum(), "30일 전": rest["30일 전"].sum(),
+                                           "변화": (rest["잔고"].sum() / rest["30일 전"].sum() - 1) * 100 if rest["30일 전"].sum() > 1 else 0}])])
+top_["이름"] = [x if x.startswith("기타") else short(x) for x in top_["지갑"]]
+top_["비중"] = top_["잔고"] / tm["잔고"].sum() * 100
+top_["색"] = top_["변화"].clip(-20, 20)
+fig = go.Figure(go.Treemap(
+    labels=top_["이름"], parents=[""] * len(top_), values=top_["잔고"],
+    customdata=list(zip(top_["비중"], top_["변화"], top_["잔고"])),
+    texttemplate="<b>%{label}</b><br>%{customdata[0]:.1f}%<br>$%{customdata[2]:,.3s} · 30일 %{customdata[1]:+.1f}%",
+    hovertemplate="<b>%{label}</b><br>잔고 $%{value:,.0f}<br>펀드의 %{customdata[0]:.1f}%<br>30일 변화 %{customdata[1]:+.1f}%<extra></extra>",
+    marker=dict(colors=top_["색"], colorscale=[[0, "#C0392B"], [0.5, "#3A3F47"], [1, "#2E9E5B"]], cmid=0, cmin=-20, cmax=20,
+                line=dict(width=2, color="rgba(0,0,0,0.6)"), cornerradius=6, showscale=False),
+    textfont=dict(size=15, color="white"), tiling=dict(pad=2), sort=True))
+st.plotly_chart(style(fig, 440), width="stretch")
+st.caption(f"상자 크기 = 지금 잔고, 색 = 30일 전보다 늘었으면 초록·줄었으면 빨강 (주식 시장 지도처럼). 상위 {TOPN}개 지갑만 따로, 나머지는 '기타'로 묶음. "
+           f"가장 큰 지갑 하나가 {top_['비중'].iloc[0]:.1f}%를 갖고 있습니다.")
 
 # ---------------- 큰손 순위 변화: 애니메이션 ----------------
 st.subheader("큰손 순위는 어떻게 바뀌었나")
+note("race")
 mh = monthly_holders(f, SIG)
 mh["이름"] = mh["지갑"].map(short)
 top = mh.sort_values(["월", "잔고"], ascending=[True, False]).groupby("월").head(10).copy()
@@ -97,6 +124,7 @@ st.caption("▶ 재생을 누르면 월말마다 잔고 상위 10개 지갑이 �
 
 # ---------------- 돈은 어디서 와서 어디로: 생키 ----------------
 st.subheader("돈은 어디서 와서 어디로 갔나")
+note("sankey")
 tot = D[f]["flows"].groupby("class")["amount"].sum()
 srcs = [c for c in ("subscription", "swap_in", "bridge_in", "dividend") if tot.get(c, 0) > 0]
 dsts = [c for c in ("redemption", "swap_out", "bridge_out") if tot.get(c, 0) > 0]
@@ -118,13 +146,26 @@ st.caption("왼쪽에서 펀드로 들어온 돈(청약·전환·배당), 오른
 
 # ---------------- 큰 거래 지도: 버블 ----------------
 st.subheader("큰 거래 지도")
+note("bubble")
 show = mv[mv["방향"] != "이동"] if st.toggle("지갑끼리 옮긴 것은 빼기", value=True) else mv
 fig = px.scatter(show, x="date_et", y="amount", size="amount", color="구분", color_discrete_map=PALETTE,
                  hover_data={"누가": True, "amount": ":$,.0f", "date_et": "|%Y-%m-%d", "구분": True}, log_y=True, size_max=38)
 fig.update_traces(marker=dict(line=dict(width=0.5, color="rgba(255,255,255,0.6)"), opacity=0.8))
-fig.update_layout(xaxis=dict(title=None, rangeslider=dict(visible=True, thickness=0.06)), yaxis=dict(title="한 번에 움직인 금액 ($, 로그)"))
-st.plotly_chart(style(fig, 440), width="stretch")
-st.caption(f"동그라미 하나 = 한 번에 ${WHALE / 1e6:.0f}M 이상 움직인 거래. 크기와 높이가 금액. 아래 막대로 기간을 좁힐 수 있습니다.")
+import math
+lo, hi = show["amount"].min(), show["amount"].max()
+x0, x1 = show["date_et"].min() - pd.Timedelta(days=20), show["date_et"].max() + pd.Timedelta(days=20)
+fig.update_layout(xaxis=dict(title=None, range=[x0, x1], tickformat="%Y-%m", dtick="M3",
+                             rangeselector=dict(buttons=[dict(count=6, label="6개월", step="month", stepmode="backward"),
+                                                         dict(count=1, label="1년", step="year", stepmode="backward"),
+                                                         dict(label="전체", step="all")], y=1.12, x=1, xanchor="right",
+                                                bgcolor="rgba(128,128,128,0.15)", activecolor="rgba(128,128,128,0.4)")),
+                  yaxis=dict(title="한 번에 움직인 금액 ($)", range=[math.log10(lo * 0.6), math.log10(hi * 2.2)],
+                             tickvals=[1e6, 3e6, 1e7, 3e7, 1e8, 3e8], ticktext=["$1M", "$3M", "$10M", "$30M", "$100M", "$300M"]),
+                  legend=dict(y=1.2))
+fig.update_traces(cliponaxis=True)
+st.plotly_chart(style(fig, 460), width="stretch")
+st.caption(f"동그라미 하나 = 한 번에 ${WHALE / 1e6:.0f}M 이상 움직인 거래. 크기와 높이가 금액. 오른쪽 위 버튼으로 기간을 좁힐 수 있습니다. "
+           f"데이터는 {end.date()}까지 (이후는 비어 있음).")
 
 last10 = mv.sort_values("ts_utc", ascending=False).head(10)
 st.dataframe(pd.DataFrame({"날짜": last10["date_et"].dt.date, "구분": last10["구분"], "방향": last10["방향"],

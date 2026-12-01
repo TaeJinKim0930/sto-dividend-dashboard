@@ -126,6 +126,8 @@ CONTEXT = [   # 이 프로젝트가 데이터로 확인한 배경 사실만 (LLM
     "BUIDL은 2024-03 이더리움에서 시작한 블랙록의 토큰화 달러 MMF",
     "BUIDL은 2025-01-23부터 배당을 월 1회에서 영업일마다로 바꿈",
     "BENJI는 2025-05-23 컨트랙트 업그레이드 뒤 토·일에도 배당 지급",
+    "BENJI 컨트랙트는 2025-05-23·2026-02-12에 업그레이드됐지만, 2026-08-01에 다시 공시한 투자설명서의 배당 문구는 'NAV 계산일(영업일)마다 선언' 그대로 → 문서만으로는 주말 지급을 알 수 없고 블록체인 기록을 봐야 보임",
+    "BUIDL의 월 1회 → 영업일 매일 배당 변화는 컨트랙트 업그레이드 없이 운영 방식만 바뀐 것",
     "클래스 전환 = 같은 펀드의 다른 토큰 클래스와 교환하는 것 (돈이 펀드 밖으로 나간 것은 아님)",
     "체인 이동 = 같은 토큰을 다른 블록체인으로 옮기는 것 (이 사이트는 이더리움 부분만 봄)",
     "상환 = 토큰을 돌려주고 돈을 찾아간 것",
@@ -201,7 +203,8 @@ def home_chart_facts():
     pre, post = j[j["date_et"] < up], j[j["date_et"] > up]
     wk = lambda x: int(x["weekday_et"].isin(["Saturday", "Sunday"]).sum())
     out["benji_cal"] = {"업그레이드": str(up.date()), "업그레이드_전_지급": len(pre), "업그레이드_전_토일": wk(pre),
-                        "업그레이드_후_지급": len(post), "업그레이드_후_토일": wk(post), "문서": "NAV 계산일(영업일)마다 배당 선언, 주말 휴장"}
+                        "업그레이드_후_지급": len(post), "업그레이드_후_토일": wk(post), "문서": "투자설명서에 배당은 NAV 계산일(영업일)마다 선언, 펀드는 주말·공휴일 휴장이라고 명시됨 (주말 배당은 문서와 다름)",
+                        "컨트랙트_업그레이드": D["upgrades"]["BENJI"], "투자설명서_공시일": "2026-08-01 (업그레이드 뒤에도 문구 그대로)"}
     b = D["BUIDL"]["div"]
     out["buidl_cal"] = {"월배당기_지급": int((b["era"] == "monthly").sum()), "매일배당기_지급": int((b["era"] == "daily").sum()),
                         "전환일": "2025-01-23", "토일_지급": wk(b), "월요일_배당": "평일의 약 3배 (주말분 포함)"}
@@ -213,7 +216,7 @@ def home_chart_facts():
         out["market"] = {"상위5": [f"{r['name']}({r['issuer']}) {usd(r['mcap'])}" for r in rows[:5]],
                          "BUIDL_순위": next((i + 1 for i, r in enumerate(rows) if r["name"] == "BUIDL"), None),
                          "BUIDL_비중": f"{next((r['mcap'] for r in rows if r['name'] == 'BUIDL'), 0) / tot * 100:.0f}%",
-                         "펀드_수": len(rows), "전체_규모": usd(tot), "전통_자산운용사": sorted(market.TRADITIONAL)}
+                         "펀드_수": len(rows), "전체_규모": usd(tot), "지도에_있는_전통_자산운용사": sorted({r["issuer"] for r in rows if r["issuer"] in market.TRADITIONAL})}
     except Exception:
         pass
     return out
@@ -251,7 +254,7 @@ def make_notes(fx, tries=3, fund=None):
             for k in fx:
                 v = str(b.get(k, ""))
                 lim = 6 if k in ("bubble", "growth") else 5
-                if len(re.findall(r"\d[\d,.]*", v)) > lim:
+                if len(re.findall(r"\d[\d,.]*", re.sub(r"\d{4}-\d{2}-\d{2}", "D", v))) > lim:   # 날짜는 숫자 하나로
                     errs.append(f"{k}: 숫자를 너무 많이 나열함 (최대 {lim}개, 핵심만)")
                 if len(v) > (320 if k == "bubble" else 220):
                     errs.append(f"{k}: 너무 김")

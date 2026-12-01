@@ -9,7 +9,7 @@ import qa
 st.title("투자설명서 AI에게 묻기")
 st.markdown("**BENJI 투자설명서**(Franklin Templeton, 미국 SEC 공시 2026-08-01)는 영어로 약 41만 자입니다. 궁금한 것을 한국어로 물으면, AI가 원문에서 관련 문장을 찾아 "
             "**근거 문장과 함께** 답합니다. 근거 문장이 실제로 원문에 있는지, 답 속 숫자가 근거에 있는지는 코드가 다시 확인합니다.")
-st.caption("BUIDL은 공식 투자설명서를 구하지 못해 BENJI 문서만 다룹니다. 답은 문서 안내일 뿐 투자 권유가 아닙니다.")
+st.caption("답은 문서 안내일 뿐 투자 권유가 아닙니다.")
 
 live = qa.ollama_up()
 EX = qa.load_examples()

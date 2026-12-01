@@ -193,8 +193,8 @@ def health(f, sig):
                  ("" if fair_pct >= 95 else ". 나머지는 '지갑·거래 조회'에서 지갑별로 확인")))
     nodoc = doc and all("미확보" in r["verdict"] for r in doc)
     rows.append(("warn" if doc else "ok",
-                 (f"공식 문서 없이 확인 필요 {len(doc)}개" if nodoc else f"문서와 다른 점 {len(doc)}개") if doc else "문서와 다른 점 없음",
-                 (", ".join(r["item"] for r in doc) + (" (공식 투자설명서 미확보)" if nodoc else "")) if doc else "확인한 항목이 문서와 일치"))
+                 (f"확인 필요 {len(doc)}개" if nodoc else f"문서와 다른 점 {len(doc)}개") if doc else "문서와 다른 점 없음",
+                 ", ".join(r["item"] for r in doc) if doc else "확인한 항목이 문서와 일치"))
     return rows
 
 

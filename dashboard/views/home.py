@@ -2,6 +2,8 @@
 """홈: 처음 온 사람이 3초 안에 알 수 있게. 차트 하나에 메시지 하나, 제목이 곧 결론."""
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))   # dashboard/ (common.py, qa.py)
+import re
+
 import plotly.graph_objects as go
 
 from common import *
@@ -179,9 +181,16 @@ wk_after = int(post["weekday_et"].isin(["Saturday", "Sunday"]).sum())
 with st.container(border=True):
     st.markdown(f"#### BENJI는 {up.date()}부터 토·일에도 배당을 줍니다. 투자설명서에는 '영업일마다'라고 적혀 있습니다")
     st.badge("검토 필요: 위반인지는 담당자가 판단", color="orange")
+    _doc = next((r for r in D["doc"] if r["fund"] == "BENJI" and r["item"] == "배당 선언 시점"), None)
+    _ddate = re.search(r"\d{4}-\d{2}-\d{2}", _doc["doc_source"]).group(0) if _doc else None
+    _ups = " · ".join(D["upgrades"]["BENJI"])
+    st.markdown(f"> :material/sync_problem: **코드는 바뀌었는데 문서 문구는 그대로입니다.** BENJI 컨트랙트는 {_ups}에 업그레이드됐지만, "
+                + (f"그 뒤 {_ddate}에 다시 공시한 투자설명서에도 " if _ddate else "투자설명서에는 여전히 ")
+                + "배당은 'NAV를 계산하는 날(영업일)마다 선언'이라고 적혀 있습니다. 문서만 읽어서는 주말 지급을 알 수 없고, "
+                  "**블록체인 기록을 날짜별로 펼쳐 놓은 이 달력에서만 보입니다.**")
     note("benji_cal")
     chart_tag("캘린더 히트맵 Calendar heatmap")
-    st.plotly_chart(calendar("BENJI", j["date_et"].min(), COLOR["BENJI"], [(up, "컨트랙트 업그레이드")]), width="stretch")
+    st.plotly_chart(calendar("BENJI", j["date_et"].min(), COLOR["BENJI"], [(u, f"컨트랙트 업그레이드 {u[5:]}") for u in D["upgrades"]["BENJI"]] or [(up, "컨트랙트 업그레이드")]), width="stretch")
     st.caption(f"칸 하나 = 하루, 색칠된 칸 = 배당이 들어온 날, 노란 테두리 = 토·일(문서상 휴장일). 업그레이드 뒤 배당 {len(post)}회 중 {wk_after}회가 토·일. "
                "투자설명서 원문: 'declare income dividends ... each day when it makes its final NAV calculation' (NAV는 영업일에만 계산).")
 
@@ -192,7 +201,7 @@ with st.container(border=True):
     chart_tag("캘린더 히트맵 Calendar heatmap")
     st.plotly_chart(calendar("BUIDL", b0, COLOR["BUIDL"], [("2025-01-23", "월 1회 → 매일")]), width="stretch")
     st.caption("2025년 1월 전에는 한 달에 한 칸, 그 뒤로는 평일 칸이 촘촘히 채워집니다. 토·일분은 월요일에 몰아서 지급합니다. "
-               "BUIDL은 공식 투자설명서를 구하지 못해 '검토 필요 (문서 미확보)'로 둡니다.")
+               "이 변화는 컨트랙트 업그레이드 없이 운영 방식만 바뀐 것이라, 블록체인 기록을 날짜별로 펼쳐 봐야 보입니다.")
 
 with st.expander("이 사이트는 어떻게 만들어졌나요?"):
     st.markdown("- 매일 블록체인에서 두 펀드의 토큰 기록을 모으고, 배당·청약·상환을 코드로 구분합니다.\n"

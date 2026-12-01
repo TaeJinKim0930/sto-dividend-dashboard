@@ -11,3 +11,6 @@ agent/ctl/
 
 # 외부 접속 스크립트가 적는 관제실 주소
 dashboard/.console_url
+
+# 담당자 검토 기록 (사이트를 돌리는 PC에만)
+dashboard/reviews.json

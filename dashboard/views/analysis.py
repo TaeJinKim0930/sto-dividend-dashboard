@@ -83,6 +83,8 @@ with tabs[2]:
             c2.markdown(f"**온체인 관측**\n\n{r['chain']}")
             if r.get("note"):
                 st.caption(r["note"])
+            if "검토" in r["verdict"]:
+                review_link()
     st.caption("위 대조표는 사람이 원문을 확인해 만든 기준표입니다. 생성형 AI가 같은 대조를 자동으로 한 결과는 'AI 점검 리포트' 탭에 있습니다.")
 
 # ---------------- 5. AI 점검 리포트 ----------------
@@ -131,6 +133,8 @@ with tabs[3]:
                 h1.markdown(f"**{r['item']}**")
                 h2.markdown(f"{badge.get(r['verdict'], '⚫')} **{r['verdict']}**")
                 st.markdown(f"온체인: {r['chain']}  \n규칙: {r['rule']}")
+                if "검토" in r["verdict"]:
+                    review_link()
                 if r.get("doc_facts"):
                     ko = {"declaration_tied_to_nav": "배당은 NAV 계산일에 선언", "nav_only_on_open_days": "NAV는 개장일에만 계산",
                           "closed_on_weekends": "주말 휴장"}
@@ -157,6 +161,7 @@ with tabs[3]:
 # ---------------- 6. 이상 탐지 ----------------
 with tabs[4]:
     guide("받은 지갑의 잔고로 설명되지 않는 배당이 있나?", "펀드를 고르고, 비례에서 벗어난 배당이 몰린 지갑부터 보세요. 원인은 아직 확인되지 않았습니다.")
+    review_link()
     f = st.radio("펀드", FUNDS, horizontal=True, key="anom_fund")
     fr = fairness(f, SIG)
     bad = fr[~fr["fair"]]

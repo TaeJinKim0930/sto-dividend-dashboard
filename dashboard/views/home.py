@@ -97,6 +97,8 @@ for col, f in zip(hc, FUNDS):
         for s, title, desc in rows:
             st.markdown(f"{':material/check_circle:' if s == 'ok' else ':material/error:'} **{title}**  \n"
                         f"<span style='font-size:0.85em;opacity:0.75'>{desc}</span>", unsafe_allow_html=True)
+        if n_ok < len(rows):
+            review_link(f"{len(rows) - n_ok}개 항목 검토하러 가기")
 
 with st.container(border=True):
     b1, b2 = st.columns([3, 1], vertical_alignment="center")
@@ -181,6 +183,7 @@ wk_after = int(post["weekday_et"].isin(["Saturday", "Sunday"]).sum())
 with st.container(border=True):
     st.markdown(f"#### BENJI는 {up.date()}부터 토·일에도 배당을 줍니다. 투자설명서에는 '영업일마다'라고 적혀 있습니다")
     st.badge("검토 필요: 위반인지는 담당자가 판단", color="orange")
+    review_link()
     _doc = next((r for r in D["doc"] if r["fund"] == "BENJI" and r["item"] == "배당 선언 시점"), None)
     _ddate = re.search(r"\d{4}-\d{2}-\d{2}", _doc["doc_source"]).group(0) if _doc else None
     _ups = " · ".join(D["upgrades"]["BENJI"])

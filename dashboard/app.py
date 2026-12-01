@@ -33,6 +33,7 @@ pages = {
         st.Page("views/lookup.py", title="지갑·거래 조회", icon=":material/search:"),
     ],
     "담당자용": [
+        st.Page("views/review.py", title="검토할 항목", icon=":material/fact_check:"),
         st.Page("views/analysis.py", title="분석 자세히", icon=":material/query_stats:"),
         st.Page("views/console.py", title="AI 감사 관제실", icon=":material/hub:"),
     ],

@@ -252,3 +252,8 @@ def monthly_holders(f, sig):
 def chart_tag(kind, lib="Plotly"):
     """차트 위에 '무슨 차트로 그렸는지' 표시 (관제실 박스의 '출처: 오픈소스' 표기와 같은 방식)."""
     st.badge(f"{kind} · {lib}", icon=":material/insert_chart:", color="gray")
+
+
+def review_link(label="검토하러 가기 (문서 원문·기록·AI 판정 보고 결론 남기기)"):
+    """'검토 필요'가 뜨는 곳마다: 담당자용 '검토할 항목' 화면으로."""
+    st.page_link("views/review.py", label=label, icon=":material/fact_check:")

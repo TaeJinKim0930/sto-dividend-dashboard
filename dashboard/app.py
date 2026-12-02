@@ -16,7 +16,7 @@ import streamlit as st
 # 화면 파일은 매번 새로 읽히지만 common.py·qa.py는 한 번 import되면 서버가 꺼질 때까지 그대로 남는다.
 # 코드를 고쳐 올리면(배포·git pull) 예전 함수가 남아 NameError가 나므로, 파일이 바뀌었으면 다시 읽는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-for _name in ("common", "qa", "market", "whale_ai"):
+for _name in ("common", "qa", "market", "whale_ai", "guide"):
     _m = sys.modules.get(_name)
     if _m is not None and getattr(_m, "_mtime", None) != os.path.getmtime(_m.__file__):
         importlib.reload(_m)
@@ -38,4 +38,7 @@ pages = {
         st.Page("views/console.py", title="AI 감사 관제실", icon=":material/hub:"),
     ],
 }
-st.navigation(pages, position="top").run()
+pg = st.navigation(pages, position="top")
+import guide  # noqa: E402  가이드 모드 (발표자용, ?guide=n). 설계: 발표_준비/가이드모드_설계.md
+guide.mount()
+pg.run()

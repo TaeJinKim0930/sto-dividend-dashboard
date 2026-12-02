@@ -20,8 +20,8 @@ EXPLAIN = {"subscription": "펀드에 새로 돈을 넣어 토큰을 받음", "d
            "bridge_out": "다른 블록체인으로 넘어감", "transfer": "지갑끼리 토큰을 주고받음"}
 
 st.title("지갑·거래 조회")
-st.markdown("두 펀드(BUIDL, BENJI)의 블록체인 기록에서 **지갑 주소**나 **거래 번호**를 찾아 쉬운 말로 보여 줍니다. "
-            "블록체인 기록은 누구나 볼 수 있는 공개 정보입니다.")
+st.markdown("- 두 펀드(BUIDL, BENJI)의 블록체인 기록에서 **지갑 주소**·**거래 번호** 조회\n"
+            "- 받은 배당, 잔고 변화, 거래 종류, 배당 계산 정확도 확인 (블록체인 기록은 공개 정보)")
 
 
 @st.cache_data
@@ -45,22 +45,24 @@ def examples(sig):
 
 EX = examples(data_signature())
 c1, c2 = st.columns([2, 1])
-pick = c2.selectbox("예시로 해 보기", ["직접 입력"] + list(EX))
+_opts = ["직접 입력"] + list(EX)
+_gidx = _opts.index("BUIDL: 잔고와 어긋나게 배당 받은 지갑") if guide_on() and "BUIDL: 잔고와 어긋나게 배당 받은 지갑" in _opts else 0
+pick = c2.selectbox("예시로 해 보기", _opts, index=_gidx)
 typed = c1.text_input("지갑 주소(0x… 42자) 또는 거래 번호(0x… 66자)", value="" if pick == "직접 입력" else EX[pick],
-                      placeholder="0x로 시작하는 주소를 붙여넣으세요")
+                      placeholder="0x로 시작하는 주소 붙여넣기")
 q = typed.strip().lower()
 if not q:
-    st.caption("예시를 고르거나 주소를 붙여넣으세요. 이더스캔(etherscan.io)에서 본 주소도 됩니다.")
+    st.caption("예시 선택 또는 주소 붙여넣기 · 이더스캔(etherscan.io) 주소도 가능")
     st.stop()
 if not q.startswith("0x") or len(q) not in (42, 66):
-    st.warning("주소는 0x로 시작하는 42자, 거래 번호는 66자입니다. 앞뒤 공백 없이 붙여넣었는지 확인해 주세요.")
+    st.warning("형식 확인 필요 · 지갑 주소: 0x로 시작하는 42자, 거래 번호: 66자 (앞뒤 공백 제외)")
     st.stop()
 
 if len(q) == 66:  # ---------------- 거래 ----------------
     hits = [(f, D[f]["flows"][D[f]["flows"]["tx_hash"].str.lower() == q]) for f in FUNDS]
     hits = [(f, h) for f, h in hits if len(h)]
     if not hits:
-        st.info("두 펀드의 기록에 없는 거래입니다. 다른 토큰의 거래이거나 아직 수집 전(매일 10시 갱신)일 수 있습니다.")
+        st.info("두 펀드 기록에 없는 거래 · 다른 토큰 거래이거나 수집 전(매일 10시 갱신)일 가능성")
         st.link_button("이더스캔에서 보기", f"{SCAN}/tx/{q}")
         st.stop()
     for f, h in hits:
@@ -77,7 +79,7 @@ if len(q) == 66:  # ---------------- 거래 ----------------
             v["class"] = v["class"].map(CLASS_KO)
             st.dataframe(v.rename(columns={"class": "구분", "src": "보낸 곳", "dst": "받은 곳", "amount": "금액($)"}),
                          hide_index=True, width="stretch", height=min(35 * (len(v) + 1) + 4, 300))
-            st.caption("보낸 곳이 0x000…000이면 새로 발행된 토큰, 받은 곳이 0x000…000이면 없어진(소각된) 토큰입니다.")
+            st.caption("보낸 곳 0x000…000: 신규 발행 토큰 · 받은 곳 0x000…000: 소각된 토큰")
             st.link_button("이더스캔에서 원본 보기", f"{SCAN}/tx/{q}")
     st.stop()
 
@@ -99,7 +101,7 @@ for f in FUNDS:
         b.metric("받은 배당", money(div['amount'].sum()))
         c.metric("배당 받은 횟수", f"{len(div):,}회")
         d.metric("첫 거래", str(mine["date_et"].iloc[0].date()))
-        st.markdown(f"**잔고가 어떻게 변했나** · 배당은 {len(div):,}번, 그 밖의 거래는 {len(mine) - len(div):,}번")
+        st.markdown(f"**잔고 변화** · 배당 {len(div):,}회, 그 외 거래 {len(mine) - len(div):,}회")
         fig = go.Figure(go.Scatter(x=mine["date_et"], y=mine["잔고"], mode="lines", line_shape="hv",
                                    line=dict(color=COLOR[f], width=2), hovertemplate="%{x|%Y-%m-%d}<br>$%{y:,.2f}<extra></extra>"))
         fig.update_layout(height=260, margin=dict(t=10, b=10, l=10, r=10), yaxis=dict(title="잔고($)", gridcolor=GRID, tickformat=",.0f"))
@@ -109,20 +111,21 @@ for f in FUNDS:
         fr = fairness(f, data_signature())
         fr = fr[fr["dst"].str.lower() == q]
         if len(fr):
+            gmark("fair-a")
             n_ok, n = int(fr["fair"].sum()), len(fr)
-            st.markdown("**내 배당은 제대로 계산됐나**")
-            st.caption("배당마다 '이 지갑의 직전 잔고 × 그날 다른 보유자들이 받은 비율'로 받아야 할 금액을 계산해 실제 받은 금액과 비교합니다 (±5% 안이면 비례).")
+            st.markdown("**배당 계산 정확도**")
+            st.caption("기준: 회차마다 '이 지갑의 직전 잔고 × 같은 날 다른 보유자 비율'로 산출한 금액과 실제 수령액 비교 (±5% 이내면 비례)")
             if n_ok == n:
-                st.success(f"배당 {n:,}번 모두 같은 날 다른 보유자와 같은 비율로 받았습니다.")
+                st.success(f"배당 {n:,}회 모두 같은 날 다른 보유자와 동일 비율로 수령")
             else:
                 bad = fr[~fr["fair"]]
                 rm = int(bad["recent_move"].sum())
                 (st.success if n_ok / n >= 0.95 else st.warning)(
-                    f"배당 {n:,}번 중 **{n_ok:,}번**은 다른 보유자와 같은 비율, **{n - n_ok:,}번**은 달랐습니다. "
-                    + (f"달랐던 {n - n_ok:,}번 중 {rm:,}번은 직전 7일 안에 이 지갑에 사고팔거나 옮긴 거래가 있었습니다 (보유 일수만큼 나눠 계산했을 가능성)." if rm else ""))
+                    f"배당 {n:,}회 중 **동일 비율 {n_ok:,}회**, **차이 {n - n_ok:,}회**"
+                    + (f" · 차이 {n - n_ok:,}회 중 {rm:,}회는 직전 7일 안 매매·이전 있음 (보유 일수 비례 계산 가능성)" if rm else ""))
                 more = bad[bad["dev"] > 0]
                 if len(more) and more["dev"].median() > 1:
-                    st.caption(f"받은 금액이 잔고로 계산한 금액의 중간값 {more['dev'].median() + 1:,.0f}배입니다. 이 지갑의 이더리움 잔고 밖의 보유분(다른 체인·장부)까지 배당을 받는 것으로 보입니다. 잘못이라는 뜻은 아니며 담당자 확인 대상입니다.")
+                    st.caption(f"수령액: 잔고 기준 산출액의 중앙값 {more['dev'].median() + 1:,.0f}배 · 이더리움 잔고 밖 보유분(다른 체인·장부)까지 배당받는 것으로 추정 · 오류 단정 아님, 담당자 확인 대상")
                 show = bad.sort_values("date_et", ascending=False).head(15)
                 st.dataframe(pd.DataFrame({
                     "날짜": show["date_et"].dt.date, "직전 잔고($)": show["bal_before"].round(2),
@@ -130,7 +133,8 @@ for f in FUNDS:
                     "차이": [f"{d + 1:,.0f}배" if d >= 1 else f"{d * 100:+.1f}%" for d in show["dev"]],
                     "직전 7일 거래": show["recent_move"].map({True: "있음", False: "없음"})}),
                     hide_index=True, width="stretch")
-                st.caption("비례에서 벗어난 배당 중 최근 15건")
+                st.caption("비례 범위를 벗어난 배당 최근 15건")
+        gmark("fair-b")
         kinds = mine["class"].map(CLASS_KO).value_counts()
         st.caption("거래 종류: " + " · ".join(f"{k} {v:,}건" for k, v in kinds.items()))
         recent = mine.tail(20).iloc[::-1]
@@ -140,7 +144,7 @@ for f in FUNDS:
             "원본": SCAN + "/tx/" + recent["tx_hash"]}),
             hide_index=True, width="stretch",
             column_config={"원본": st.column_config.LinkColumn("원본", display_text="이더스캔")})
-        st.caption("최근 20건. 금액이 +면 들어온 것, −면 나간 것입니다.")
+        st.caption("최근 20건 · 금액 +: 유입, −: 유출")
 if not found:
-    st.info("두 펀드의 기록에 없는 지갑입니다. 이 펀드 토큰을 가진 적이 없는 주소일 수 있습니다.")
+    st.info("두 펀드 기록에 없는 지갑 · 해당 토큰 보유 이력이 없는 주소일 가능성")
     st.link_button("이더스캔에서 보기", f"{SCAN}/address/{q}")

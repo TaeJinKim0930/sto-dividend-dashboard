@@ -14,11 +14,11 @@ SIG = data_signature()
 SCAN = "https://etherscan.io"
 
 st.title("AI 고래 레이더")
-st.markdown("블록체인에 남은 **큰손(고래) 거래**를 매일 추적합니다. 누가 펀드를 쥐고 있는지, 큰돈이 언제 들어오고 나갔는지, "
-            "그리고 **AI가 최근 30일 흐름을 요약**합니다.")
+st.markdown("- 블록체인에 남은 **큰손(고래) 거래** 매일 추적\n"
+            "- 펀드 보유 구조, 큰돈의 유입·유출 시점, **최근 30일 흐름 AI 요약**")
 f = st.segmented_control("펀드", FUNDS, default="BUIDL", key="whale_fund") or "BUIDL"
 if f == "BENJI":
-    st.caption("BENJI는 이더리움에서는 보유 지갑이 몇 개뿐이라(대부분 다른 블록체인에 발행) 큰손 흐름은 BUIDL에서 더 잘 보입니다.")
+    st.caption("BENJI: 이더리움 보유 지갑이 소수 (대부분 다른 블록체인에 발행) → 큰손 흐름은 BUIDL 쪽이 뚜렷함")
 
 mv = whale_moves(f, SIG)
 bal = D[f]["bal"]
@@ -62,19 +62,19 @@ with st.container(border=True):
         st.markdown(f"#### {md_safe(b['headline'])}")
         for p in b["points"]:
             st.markdown(f"- {md_safe(p)}")
-        st.badge("숫자·표현 확인 통과" if cache["ok"] else "확인 통과 못 함: 아래 사실을 직접 보세요",
+        st.badge("숫자·표현 확인 통과" if cache["ok"] else "확인 미통과: 아래 사실 직접 확인 필요",
                  icon=":material/check:" if cache["ok"] else None, color="green" if cache["ok"] else "orange")
         st.caption(f"{cache['model']} · {cache['made']} 작성 (데이터 {cache['data_date']}까지) · " + " → ".join(cache["steps"]) +
-                   ". LLM이 사실에 없는 숫자를 쓰면 코드가 막고 다시 쓰게 합니다.")
+                   " · 사실에 없는 숫자는 코드가 차단 후 재작성")
         with st.expander("AI가 본 사실 (코드가 계산)"):
             st.json(cache["facts"])
     else:
-        st.info("아직 브리핑이 없습니다. 발표 PC(LLM)가 켜져 있을 때 만들 수 있습니다.")
-    st.caption("흐름 관찰용이며 투자 권유가 아닙니다. 이 펀드는 토큰 가격이 약 1달러로 유지되어 큰손 거래가 가격을 움직이지 않습니다. "
-               "대신 펀드 규모와 쏠림(몇 지갑이 빠지면 얼마나 줄어드나)을 보여 줍니다.")
+        st.info("브리핑 없음 · 발표 PC(LLM) 가동 시 생성 가능")
+    st.caption("흐름 관찰용, 투자 권유 아님 · 토큰 가격 약 1달러 유지 → 큰손 거래가 가격에 영향 없음 · "
+               "대신 펀드 규모와 쏠림(몇 개 지갑 이탈 시 축소 폭) 확인 용도")
 
 # ---------------- 누가 쥐고 있나: 트리맵 ----------------
-st.subheader("누가 펀드를 쥐고 있나")
+st.subheader("펀드 보유 구조")
 note("treemap")
 fl_ = D[f]["flows"]
 prev = whale_ai.balances_at(fl_, end - pd.Timedelta(days=30))
@@ -102,11 +102,11 @@ fig = go.Figure(go.Treemap(
     textfont=dict(size=15, color="white"), tiling=dict(pad=2), sort=True))
 chart_tag("트리맵 Treemap (보유 지도)")
 st.plotly_chart(style(fig, 440), width="stretch")
-st.caption(f"상자 크기 = 지금 잔고, 색 = 30일 전보다 늘었으면 초록·줄었으면 빨강 (주식 시장 지도처럼). 상위 {TOPN}개 지갑만 따로, 나머지는 '기타'로 묶음. "
-           f"가장 큰 지갑 하나가 {top_['비중'].iloc[0]:.1f}%를 갖고 있습니다.")
+st.caption(f"상자 크기: 현재 잔고 · 색: 30일 전 대비 증가 초록, 감소 빨강 · 상위 {TOPN}개 지갑 개별 표시, 나머지는 '기타' · "
+           f"최대 지갑 비중 {top_['비중'].iloc[0]:.1f}%")
 
 # ---------------- 큰손 순위 변화: 애니메이션 ----------------
-st.subheader("큰손 순위는 어떻게 바뀌었나")
+st.subheader("큰손 순위 변화")
 note("race")
 mh = monthly_holders(f, SIG)
 mh["이름"] = mh["지갑"].map(short)
@@ -122,10 +122,10 @@ if fig.layout.updatemenus:
     fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"] = 500
 chart_tag("애니메이션 막대 순위 Bar chart race")
 st.plotly_chart(style(fig, 460), width="stretch")
-st.caption("▶ 재생을 누르면 월말마다 잔고 상위 10개 지갑이 바뀌는 모습이 나옵니다.")
+st.caption("▶ 재생: 월말 기준 잔고 상위 10개 지갑 순위 변화")
 
 # ---------------- 돈은 어디서 와서 어디로: 생키 ----------------
-st.subheader("돈은 어디서 와서 어디로 갔나")
+st.subheader("자금 흐름: 유입 → 펀드 → 유출")
 note("sankey")
 tot = D[f]["flows"].groupby("class")["amount"].sum()
 srcs = [c for c in ("subscription", "swap_in", "bridge_in", "dividend") if tot.get(c, 0) > 0]
@@ -145,12 +145,12 @@ fig = go.Figure(go.Sankey(node=dict(label=[f"{l}  ${v / 1e6:,.0f}M" if i != mid 
                                     hovertemplate="%{source.label} → %{target.label}<br>$%{value:,.0f}<extra></extra>")))
 chart_tag("생키 다이어그램 Sankey diagram")
 st.plotly_chart(style(fig, 380), width="stretch")
-st.caption("왼쪽에서 펀드로 들어온 돈(청약·전환·배당), 오른쪽으로 나간 돈(상환·전환·체인 이동). 펀드가 생긴 뒤 전체 합계.")
+st.caption("왼쪽: 유입(청약·전환·배당) · 오른쪽: 유출(상환·전환·체인 이동) · 펀드 설정 이후 누적 합계")
 
 # ---------------- 큰 거래 지도: 버블 ----------------
 st.subheader("큰 거래 지도")
 note("bubble")
-show = mv[mv["방향"] != "이동"] if st.toggle("지갑끼리 옮긴 것은 빼기", value=True) else mv
+show = mv[mv["방향"] != "이동"] if st.toggle("지갑 간 이전 제외", value=True) else mv
 fig = px.scatter(show, x="date_et", y="amount", size="amount", color="구분", color_discrete_map=PALETTE,
                  hover_data={"누가": True, "amount": ":$,.0f", "date_et": "|%Y-%m-%d", "구분": True}, log_y=True, size_max=38)
 fig.update_traces(marker=dict(line=dict(width=0.5, color="rgba(255,255,255,0.6)"), opacity=0.8))
@@ -168,12 +168,12 @@ fig.update_layout(xaxis=dict(title=None, range=[x0, x1], tickformat="%Y-%m", dti
 fig.update_traces(cliponaxis=True)
 chart_tag("버블 차트 Bubble chart (로그 축)")
 st.plotly_chart(style(fig, 460), width="stretch")
-st.caption(f"동그라미 하나 = 한 번에 ${WHALE / 1e6:.0f}M 이상 움직인 거래. 크기와 높이가 금액. 오른쪽 위 버튼으로 기간을 좁힐 수 있습니다. "
-           f"데이터는 {end.date()}까지 (이후는 비어 있음).")
+st.caption(f"원 하나: 건당 ${WHALE / 1e6:.0f}M 이상 거래 · 크기·높이: 금액 · 오른쪽 위 버튼: 기간 선택 · "
+           f"데이터 {end.date()}까지")
 
 last10 = mv.sort_values("ts_utc", ascending=False).head(10)
 st.dataframe(pd.DataFrame({"날짜": last10["date_et"].dt.date, "구분": last10["구분"], "방향": last10["방향"],
                            "금액": last10["amount"].map(lambda x: f"${x / 1e6:,.2f}M"), "지갑": last10["누가"],
                            "원본": SCAN + "/tx/" + last10["tx_hash"]}),
              hide_index=True, width="stretch", column_config={"원본": st.column_config.LinkColumn("원본", display_text="이더스캔")})
-st.caption("최근 큰 거래 10건. 지갑 주소를 '지갑·거래 조회'에 넣으면 그 지갑의 배당과 잔고 변화를 볼 수 있습니다.")
+st.caption("최근 큰 거래 10건 · 지갑별 배당·잔고 변화는 '지갑·거래 조회'에서 확인")

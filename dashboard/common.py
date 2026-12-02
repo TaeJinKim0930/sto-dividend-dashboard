@@ -110,7 +110,7 @@ def data():
 
 def guide(question, look):
     """화면 맨 위에: 이 화면이 답하는 질문과 볼 곳."""
-    st.info(f"**{question}**  \n볼 곳: {look}")
+    st.info(f"**{question}**  \n확인 포인트: {look}")
 
 
 @st.cache_data
@@ -254,6 +254,15 @@ def chart_tag(kind, lib="Plotly"):
     st.badge(f"{kind} · {lib}", icon=":material/insert_chart:", color="gray")
 
 
-def review_link(label="검토하러 가기 (문서 원문·기록·AI 판정 보고 결론 남기기)"):
+def review_link(label="검토하기 (문서 원문·기록·AI 판정 확인 후 결론 기록)"):
     """'검토 필요'가 뜨는 곳마다: 담당자용 '검토할 항목' 화면으로."""
     st.page_link("views/review.py", label=label, icon=":material/fact_check:")
+
+
+def gmark(name):
+    """가이드 모드 스포트라이트 위치 표시 (화면에는 안 보임). 'x-a'와 'x-b' 사이 구간을 비춘다."""
+    st.container(key=f"g-{name}", height=1, border=False)
+
+
+def guide_on():
+    return "guide" in st.query_params

@@ -73,8 +73,9 @@ last = {k: v[-1] for k, v in reviews.items() if v}
 
 # ---------------- 화면 ----------------
 st.title("검토할 항목")
-st.markdown("사이트 곳곳의 **검토 필요** 표시가 여기 모입니다. 항목마다 **문서 원문(앞뒤 문맥까지) · 블록체인 기록 · AI 판정**을 한 화면에서 보고, "
-            "담당자가 결론과 메모를 남깁니다. 위반인지는 이 화면에서 사람이 판단합니다.")
+st.markdown("- 사이트 전체의 **검토 필요** 항목 모음\n"
+            "- 항목별 **문서 원문(앞뒤 문맥) · 블록체인 기록 · AI 판정**을 한 화면에서 확인\n"
+            "- 담당자가 결론·메모 기록, 위반 여부는 사람이 판단")
 done = sum(1 for it in items if last.get(it["key"], {}).get("decision", "미검토") != "미검토")
 a, b, c = st.columns(3)
 a.metric("검토할 항목", f"{len(items)}개")
@@ -83,6 +84,7 @@ c.metric("남은 항목", f"{len(items) - done}개")
 
 for n, it in enumerate(items, 1):
     cur = last.get(it["key"], {}).get("decision", "미검토")
+    gmark(f"review{n}-a")
     with st.container(border=True):
         h1, h2 = st.columns([3, 2])
         h1.markdown(f"#### {n}. {it['title']}")
@@ -137,12 +139,13 @@ for n, it in enumerate(items, 1):
                                 placeholder="예: 운용사에 주말 배당 선언 근거 문의 필요 / 2026-08-01 문서 p.xx 확인")
             if st.form_submit_button("검토 기록 남기기", icon=":material/save:"):
                 ok = save_review(it["key"], dec, memo)
-                (st.success if ok else st.warning)("기록했습니다." if ok else "이 환경에서는 기록을 저장할 수 없습니다 (발표 PC에서 저장됩니다).")
+                (st.success if ok else st.warning)("기록 완료" if ok else "이 환경에서는 저장 불가 (발표 PC에서 저장)")
                 st.rerun()
         hist = reviews.get(it["key"]) or []
         if hist:
             with st.expander(f"검토 기록 {len(hist)}건"):
                 for h in reversed(hist):
                     st.markdown(f"- **{h['at']}** · {h['decision']}" + (f" — {md_safe(h['memo'])}" if h["memo"] else ""))
+    gmark(f"review{n}-b")
 
-st.caption("검토 기록은 이 사이트를 돌리는 PC에 저장됩니다 (공개 저장소에는 올리지 않음). 접근 권한은 프로젝트용이라 따로 두지 않았습니다.")
+st.caption("검토 기록: 사이트 운영 PC에만 저장 (공개 저장소 제외) · 접근 권한: 프로젝트용으로 미설정")

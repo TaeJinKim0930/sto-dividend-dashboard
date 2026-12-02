@@ -24,14 +24,14 @@ def console_address():
 
 
 if True:
-    guide("AI 에이전트는 어떻게 조사하나?", "'조사 시작'을 누른 뒤 지도에서 에이전트가 움직이는 순서와 결재란을 보세요.")
+    guide("AI 에이전트 조사·결재 과정", "'조사 시작' → 에이전트 이동 순서 → 결재란")
     console_url, console_up = console_address()
-    st.markdown("에이전트 여섯(총괄·문서 분석·조사·검증·감사·보고)과 담당자가 BENJI 배당 기록을 조사합니다. "
-                "**조사 시작**을 누르면 에이전트가 움직이는 모습이 지도에 나타나고, 검증과 감사를 통과한 건은 "
-                "보고서와 함께 결재란으로 올라옵니다. LLM은 이 PC의 GPU(Ollama)에서 돕니다.")
+    st.markdown("- 에이전트 6개(총괄·문서 분석·조사·검증·감사·보고)와 담당자의 BENJI 배당 기록 조사\n"
+                "- **조사 시작** → 에이전트 작업 흐름을 지도에 표시 → 검증·감사 통과 건만 보고서와 함께 결재란으로\n"
+                "- LLM: 이 PC의 GPU(Ollama)에서 실행")
     if console_up:
         st.caption(f"관제실 화면: {console_url} · [새 창으로 크게 보기]({console_url})")
         st.iframe(console_url, height=960)
     else:
-        st.info(f"관제실 서버({console_url})에 연결되지 않습니다. GPU PC에서 Langfuse(docker)와 관제실 서버를 켠 뒤 "
-                "이 탭을 다시 여세요. 다른 기기나 클라우드 배포본에서는 GPU PC에서 외부 접속 스크립트(share.ps1)를 켜야 보입니다.")
+        st.info(f"관제실 서버({console_url}) 연결 안 됨 · GPU PC에서 Langfuse(docker)와 관제실 서버 실행 후 재접속 필요 · "
+                "다른 기기·클라우드 배포본은 GPU PC의 외부 접속 스크립트(share.ps1) 실행 시에만 표시")

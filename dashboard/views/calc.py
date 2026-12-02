@@ -12,7 +12,7 @@ D = data()
 GRID = "rgba(128,128,128,0.25)"
 
 st.title("배당 계산기")
-st.markdown("이 펀드에 돈을 넣어 뒀다면 배당이 얼마나 쌓였을까요? **블록체인에 남은 실제 지급 기록**으로 계산합니다.")
+st.markdown("- 투자 금액·기간 기준 배당 누적액 계산\n- 근거: **블록체인에 남은 실제 지급 기록**")
 
 c1, c2 = st.columns([1, 2])
 with c1:
@@ -27,7 +27,7 @@ with c1:
     bank = st.number_input("비교할 예금 금리 (연 %, 직접 입력)", min_value=0.0, max_value=20.0, value=3.0, step=0.1)
 
 if end <= start:
-    st.warning("'뺀 날'이 '넣은 날'보다 뒤여야 합니다.")
+    st.warning("'뺀 날'은 '넣은 날' 이후여야 함")
     st.stop()
 
 s = dv[(dv["date_et"].dt.date > start) & (dv["date_et"].dt.date <= end)]
@@ -44,7 +44,7 @@ with c2:
     a.metric("받은 배당", f"{gain:,.0f}원")
     b.metric("연 수익률로 환산", f"{annual:.2f}%")
     c.metric(f"예금 {bank:.1f}%였다면", f"{bank_gain:,.0f}원", f"{gain - bank_gain:+,.0f}원 (펀드 − 예금)", delta_color="off")
-    st.markdown(f"**{start} ~ {end} ({days}일)** 동안 배당이 **{len(s)}번** 들어왔고, 그중 **{wk}번은 토·일**이었습니다.")
+    st.markdown(f"**{start} ~ {end} ({days}일)** · 배당 **{len(s)}회** 지급, 그중 **토·일 {wk}회**")
     fig = go.Figure()
     xs = [pd.Timestamp(start)] + list(s["date_et"])
     fig.add_trace(go.Scatter(x=xs, y=[amount] + list(val), mode="lines", line_shape="hv", name=f"{f} (배당 재투자)",
@@ -56,11 +56,11 @@ with c2:
     chart_tag("계단형 선 차트 Step line + 비교선")
     st.plotly_chart(fig, width="stretch")
 
-with st.expander("어떻게 계산했나요?"):
-    st.markdown(f"- 배당이 지급될 때마다 '그 회차 배당 ÷ 받은 지갑 잔고' 비율(지갑들의 중앙값)을 블록체인 기록에서 구해, 넣은 금액에 차례로 곱했습니다.\n"
-                "- 배당은 현금이 아니라 **새 토큰**으로 들어오므로, 받은 배당이 다시 배당을 받습니다(복리).\n"
-                "- 토큰 1개는 약 1달러로 유지되는 펀드라 원화로 넣었다고 가정해도 비율은 같습니다. **환율 변동·세금·수수료는 빼고** 계산했습니다.\n"
-                "- 과거 기록을 그대로 계산한 것이며 **미래 수익을 보장하지 않습니다.** 예금 금리는 비교용으로 직접 넣는 값입니다.")
+with st.expander("계산 방법"):
+    st.markdown(f"- 회차마다 '배당 ÷ 받은 지갑 잔고' 비율(지갑 중앙값)을 블록체인 기록에서 산출, 투자 금액에 차례로 곱함\n"
+                "- 배당은 현금이 아닌 **새 토큰**으로 지급 → 받은 배당이 다시 배당을 받음(복리)\n"
+                "- 토큰 1개 약 1달러 유지 → 원화 투자 가정에도 비율 동일 · **환율 변동·세금·수수료 제외**\n"
+                "- 과거 기록 기준 계산, **미래 수익 보장 아님** · 예금 금리는 비교용 직접 입력값")
     st.dataframe(s[["date_et", "weekday_et", "med_ratio", "annual_pct"]].rename(columns={
         "date_et": "지급일", "weekday_et": "요일", "med_ratio": "회차 배당 비율", "annual_pct": "연 환산(%)"})
         .assign(요일=lambda x: x["요일"].map(DAY_KO), 지급일=lambda x: x["지급일"].dt.date)

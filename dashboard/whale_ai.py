@@ -88,6 +88,8 @@ def check(raw, fx):
     bad = [w for w in BANNED if w in text]
     if bad:
         errs.append(f"쓰면 안 되는 말: {', '.join(bad)}")
+    if qa.ends_da(text):
+        errs.append("'~습니다' 말투 금지 → 개조식 명사형 끝맺음('~함', '~임')으로")
     if not b["points"]:
         errs.append("points가 비어 있음")
     return b, errs
@@ -140,7 +142,8 @@ NOTE_SYS = """너는 차트 해설 도우미다. 처음 보는 사람이 차트�
   2문장: 그게 무슨 뜻인지, 또는 왜 그런지. 이유는 [배경]에 있는 내용으로만, 배경으로 설명이 안 되면 '기록만으로는 원인을 알 수 없음'.
 - 숫자를 나열하지 않는다. 숫자는 [사실]의 표기 그대로 쓰고 새로 계산하지 않는다.
 - bubble은 연도별로 큰 거래의 성격이 어떻게 바뀌었는지(예: 어느 해에 청약이 많았고 어느 해에 상환·전환이 많았는지)를 말한다.
-- 사고팔라는 말(매수·매도·추천·롱·숏), '위반' 같은 단정은 쓰지 않는다. 쉬운 말, '~습니다' 체.
+- 사고팔라는 말(매수·매도·추천·롱·숏), '위반' 같은 단정은 쓰지 않는다.
+- 개조식 명사형 끝맺음 ('~함', '~임', '~없음', '~증가', '~감소'). '~습니다', '~다'로 끝내지 않는다. 두 문장은 ' · '로 잇는다.
 JSON으로만: {"차트키": "해설", ...} (주어진 차트키를 모두)"""
 
 
@@ -247,6 +250,8 @@ def make_notes(fx, tries=3, fund=None):
             bad_w = [w for w in BANNED if w in text]
             if bad_w:
                 errs.append(f"쓰면 안 되는 말: {', '.join(bad_w)}")
+            if qa.ends_da(text):
+                errs.append("'~습니다' 말투 금지 → 개조식 명사형 끝맺음('~함', '~임')으로")
             if fund:
                 other = [x for x in C.FUNDS if x != fund and x in text]
                 if other:

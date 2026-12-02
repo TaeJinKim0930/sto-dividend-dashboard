@@ -85,15 +85,20 @@ Examples:
 Answer JSON only: {"keywords": [...]} with 4 to 8 keywords."""
 
 ANS_SYS = """너는 펀드 투자설명서 안내 도우미다. 아래 [문장]만 근거로 한국어로 답한다.
-- 문장에 없는 내용은 지어내지 않는다. 답이 없으면 found를 false로 하고 "투자설명서의 해당 부분에서 찾지 못했습니다"라고 쓴다.
-- 2~4문장, 쉬운 말로. 숫자는 문장에 있는 그대로 쓴다. 금융 용어는 우리말로 (business day=영업일, net asset value=순자산가치(NAV), shares=펀드 지분).
+- 문장에 없는 내용은 지어내지 않는다. 답이 없으면 found를 false로 하고 "투자설명서의 해당 부분에서 찾지 못함"이라고 쓴다.
+- 개조식 2~4줄. 각 줄은 "- "로 시작하고 명사형으로 끝낸다 ('~함', '~임', '~없음'). '~습니다', '~다'로 끝내지 않는다. 숫자는 문장에 있는 그대로 쓴다. 금융 용어는 우리말로 (business day=영업일, net asset value=순자산가치(NAV), shares=펀드 지분).
 - 추측하지 않는다 ('시사한다', '~일 수 있다' 금지). 문장에 적힌 것만 말한다.
-- 근거로 쓴 문장 번호를 evidence에 넣는다.
+- 근거로 쓴 문장 번호를 evidence에 넣는다. 답 본문에는 문장 번호를 쓰지 않는다. 질문과 관계없는 내용은 넣지 않는다.
 JSON으로만 답한다: {"answer": "...", "evidence": [번호, ...], "found": true}"""
 
 
 def nums(s):
     return {n.lstrip("0") or "0" for n in re.findall(r"\d+(?:\.\d+)?", s.replace(",", ""))}
+
+
+def ends_da(s):
+    """줄(또는 ' · '로 이은 문장) 끝이 '~다'면 True → 개조식이 아님."""
+    return any(re.search(r"다\.?\s*$", ln.strip()) for ln in re.split(r"\n| · ", s) if ln.strip())
 
 
 def verify(raw, cand):
@@ -121,6 +126,8 @@ def verify(raw, cand):
         errs.append(f"근거 문장에 없는 숫자: {', '.join(extra)}")
     if "찾지 못" in b["answer"]:
         found = False
+    if ends_da(b["answer"]):
+        errs.append("'~습니다' 말투 금지 → \"- \"로 시작하는 개조식 명사형 줄로")
     b["evidence"], b["found"] = [x for x in ev if x in cand], found
     return b, errs
 

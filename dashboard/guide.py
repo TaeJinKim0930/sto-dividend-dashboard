@@ -200,8 +200,15 @@ CODE = r"""
   }
   function el(id, tag, parent) { let e = D.getElementById(id); if (!e) { e = D.createElement(tag || "div"); e.id = id; (parent || D.body).appendChild(e); } return e; }
 
-  function pageOf() { return P.location.pathname.replace(/^\/+|\/+$/g, ""); }
-  function url(page, n) { return P.location.origin + "/" + page + (n ? "?guide=" + n : ""); }
+  // 주소 = 앞부분(base) + 화면 이름. 이 PC는 base "/", streamlit.app은 "/~/+/"
+  const PAGES = ["whale", "calc", "ask", "lookup", "review", "analysis", "console"];
+  function split() {
+    const p = P.location.pathname, i = p.lastIndexOf("/"), last = p.slice(i + 1);
+    if (PAGES.includes(last)) return { base: p.slice(0, i + 1), page: last };
+    return { base: last ? p + "/" : p, page: "" };
+  }
+  function pageOf() { return split().page; }
+  function url(page, n) { return P.location.origin + split().base + page + (n ? "?guide=" + n : ""); }
   function main() { return D.querySelector('[data-testid="stMain"]'); }
 
   function build() {

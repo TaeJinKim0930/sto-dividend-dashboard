@@ -108,18 +108,35 @@ def build(sig):
 <div class="g-qr"><div><img src="{_img('qr_site.png', 'image/png')}"><span>사이트 (지금 써 보기)</span></div>
 <div><img src="{_img('qr_discord.png', 'image/png')}"><span>매일 브리핑 받기</span></div></div></div>"""
 
+    nflow = sum(len(D[f]["flows"]) for f in C.FUNDS)
+    ndiv = sum(len(D[f]["div"]) for f in C.FUNDS)
+    flow = [
+        ("수집", ["Blockscout · Etherscan: 토큰 이체·잔고", "SEC EDGAR: 투자설명서 원문", "CoinGecko: 시장 규모"]),
+        ("정제", ["pandas: 배당·매매·이전 분류", "미국 동부 날짜 기준 정리", f"거래 {nflow:,}건 · 배당 {ndiv:,}건"]),
+        ("분석 (코드)", ["지급 요일·주기 · 장부 대사", "잔고 비례(±5%) 검사", "투자설명서 조항과 대조"]),
+        ("생성형 AI (로컬)", ["Ollama phi4 · gemma4", "BM25 문장 검색 → 근거 답변", "LangGraph 에이전트 6개"]),
+        ("확인 · 전달", ["코드가 숫자·근거·표현 검사", "Streamlit · Plotly 사이트", "디스코드 브리핑 → 담당자 결재"]),
+    ]
+    card_flow = ('<div class="g-kicker">데이터 처리 · 분석 흐름 (매일 10:00 자동, 약 3분)</div><h2>수집 → 정제 → 분석 → AI → 확인</h2><div class="g-flow">'
+                 + '<span class="g-arr">→</span>'.join(f'<div class="g-box"><h3>{i}. {h}</h3>{_ul(x)}</div>' for i, (h, x) in enumerate(flow, 1))
+                 + '</div><div class="g-note">숫자·판정은 코드, 문서 읽기·요약은 AI, 최종 판단은 사람</div>')
+
     cimg = _img("console_dark.jpg", "image/jpeg")
+    try:
+        console = (DASH / ".console_url").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        console = None      # streamlit.app: 관제실은 이 PC에서만 → 버튼 없음
     S = [
         dict(kind="card", page="", html=card_top, t="결론 먼저", l=["블록체인 기록 × 투자설명서 매일 자동 대조", "AI 결과는 코드가 검증, 판단은 사람"]),
         dict(page="", target="market", zoom=1.0, t="왜 이 두 펀드인가",
              l=[mtxt, "BENJI: 공모 등록 펀드 → 공개 투자설명서와 대조 가능"]),
+        dict(kind="card", page="", html=card_flow, t="데이터 처리 · 분석 흐름",
+             l=["공개 블록체인 기록 · SEC 공시 · 시장 자료 수집 → pandas 정제 → 코드 분석", "생성형 AI는 문서 읽기 · 요약 · 브리핑, 결과는 코드가 검사"]),
         dict(page="", target="health", t="매일 자동 건강검진",
              l=["배당 연속성 · 장부 대사 · 잔고 비례 · 문서와 다른 점, 4개 항목", f"미통과 {fails}개 항목만 '검토 필요'로 담당자에게"]),
-        dict(page="", target="bcal", t="핵심 발견: 문서와 다른 배당 요일",
-             l=[f"BENJI 업그레이드({up.date()}) 뒤 토·일 지급 {wk}회 ({len(post)}회 중) · 투자설명서는 '영업일마다 선언'",
-                "문서만 보는 감사로는 놓치는 지점 → 기록을 날짜별로 펼쳐야 보임"]),
-        dict(page="", target="callout", zoom=1.35, t="코드는 변경, 문서는 그대로",
-             l=[f"컨트랙트 {len(ups)}회 업그레이드 ({' · '.join(ups)})", "2026-08-01 재공시 투자설명서도 배당 문구 유지"]),
+        dict(page="", target="callout..bcal", t="핵심 발견: 코드는 변경, 문서는 그대로",
+             l=[f"BENJI 업그레이드({up.date()}) 뒤 토·일 지급 {wk}회 / {len(post)}회 · 문서는 '영업일마다 선언'",
+                f"컨트랙트 {len(ups)}회 변경, 문서(2026-08 재공시)는 그대로 → 날짜별 기록으로만 보임"]),
         dict(page="review", target="review1", t="'검토 필요' → 사람이 판단",
              l=["투자설명서 원문 앞뒤 문맥 · 업그레이드 전후 기록 · AI 판정 규칙을 한 화면에", "담당자가 결론(문제 없음 · 추가 확인 · 보고 필요)과 메모 기록"]),
         dict(page="lookup", target="fair", zoom=1.15, t=f"잔고의 {mult:,.0f}배를 받는 지갑",
@@ -130,10 +147,12 @@ def build(sig):
         dict(kind="card", page="ask", html=card_prompt, t="LLM에게 주는 규칙, 코드가 하는 확인",
              l=["프롬프트: 근거 문장만 사용, 지어내기 금지", "코드: 근거·숫자·표현 검사 통과 시에만 화면에"]),
         dict(kind="image", page="ask", img=cimg, box=[1.6, 24.5, 64.2, 49.0], t="AI 감사 관제실: 에이전트 6개 분업",
+             live=console and [console, "실제 관제실 열기 ↗"],
              l=["총괄 → 문서 분석 → 조사 → 검증 → 감사 → 보고 → 사람 결재", "검증·감사를 통과한 건만 결재란으로"]),
         dict(kind="image", page="ask", img=cimg, box=[1.6, 75.0, 48.0, 25.0], t="AI가 틀려도 막는 구조",
+             live=console and [console, "실제 관제실 열기 ↗"],
              l=["뜻이 틀린 조사 문장 → 반려 · 재계산 일치 → 승인 · 근거 없는 가설 → 검증에서 기각", "숫자는 맞아도 뜻이 틀리면 반려 권고 (300건 중 98건 모두 적발)"]),
-        dict(kind="card", page="ask", html=card_discord, t="매일 자동 브리핑",
+        dict(kind="card", page="ask", html=card_discord, t="매일 자동 브리핑", live=[DISCORD, "실제 디스코드 열기 ↗"],
              l=["수집 완료 후 AI가 결론 · 고래 흐름 · 할 일 요약 → 디스코드", "확인 필요 시 '검토하러 가기' 링크"]),
         dict(kind="card", page="ask", html=card_end, t="정리",
              l=["약 3일 → 약 3분, 매일 자동 · AI 결과는 코드가 검증, 판단은 사람", "QR로 사이트와 매일 브리핑 바로 사용 가능"]),
@@ -190,6 +209,12 @@ CODE = r"""
       #g-bar ul { margin:0; padding-left:20px; font-size:18px; line-height:1.5; }
       #g-bar .ctl { display:flex; gap:10px; align-items:center; padding-top:14px; }
       #g-bar button { font:inherit; font-size:16px; padding:9px 18px; border-radius:8px; border:1px solid rgba(255,255,255,.14); background:#1f2937; color:#f3f4f6; cursor:pointer; }
+      #g-bar a.live { font-size:15px; padding:9px 14px; border-radius:8px; border:1px solid #e0a100; color:#fcd34d; text-decoration:none; margin-right:6px; }
+      #g-bar a.live:hover { background:rgba(224,161,0,.15); }
+      #g-card .g-flow { display:flex; align-items:stretch; gap:6px; }
+      #g-card .g-flow .g-box { flex:1; padding:12px 12px; } #g-card .g-flow h3 { font-size:15px; }
+      #g-card .g-flow ul { font-size:14px; padding-left:16px; line-height:1.55; }
+      #g-card .g-arr { align-self:center; color:#e0a100; font-size:22px; }
       #g-bar button:disabled { opacity:.45; cursor:default; }
       #g-bar button.pri { background:#e0a100; color:#111; border-color:#e0a100; font-weight:700; }
       #g-bar .meta { font-size:12px; color:#9ca3af; text-align:right; margin-top:8px; }
@@ -219,7 +244,7 @@ CODE = r"""
     const bar = el("g-bar");
     if (!bar.dataset.ready) {
       bar.innerHTML = '<div id="g-prog"></div><div><div class="no"></div><div class="tt"></div><ul></ul></div>' +
-        '<div><div class="clock"></div><div class="ctl"><button class="prev">← 이전</button><button class="next pri">다음 →</button></div>' +
+        '<div><div class="clock"></div><div class="ctl"><a class="live" target="_blank" rel="noopener"></a><button class="prev">← 이전</button><button class="next pri">다음 →</button></div>' +
         '<div class="meta">← → · 스페이스 = 다음 · Esc = 끄기</div></div>';
       bar.querySelector(".prev").onclick = () => go(G.n - 1);
       bar.querySelector(".next").onclick = () => go(G.n + 1);
@@ -247,7 +272,8 @@ CODE = r"""
   }
 
   function findBox(name) {
-    const a = D.querySelector(".st-key-g-" + name + "-a"), b = D.querySelector(".st-key-g-" + name + "-b");
+    const [na, nb] = name.includes("..") ? name.split("..") : [name, name];
+    const a = D.querySelector(".st-key-g-" + na + "-a"), b = D.querySelector(".st-key-g-" + nb + "-b");
     if (!a || !b) return null;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     const blk = D.querySelector('[data-testid="stMainBlockContainer"]') || main();
@@ -288,6 +314,8 @@ CODE = r"""
     bar.querySelector("ul").innerHTML = s.l.map(x => "<li>" + x + "</li>").join("");
     D.getElementById("g-prog").style.width = (n / S.length * 100) + "%";
     bar.querySelector(".prev").disabled = n === 1;
+    const lv = bar.querySelector(".live");
+    if (s.live) { lv.href = s.live[0]; lv.textContent = s.live[1]; lv.style.display = "inline-block"; } else { lv.style.display = "none"; }
     bar.querySelector(".next").textContent = n === S.length ? "끝" : "다음 →";
     bar.querySelector(".next").disabled = n === S.length;
     const card = D.getElementById("g-card"), dim = D.getElementById("g-dim"), m = main();

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""가이드 모드: 발표자가 '다음'만 누르면 데이터 흐름 순서로 사이트를 안내 (13단계, 약 5분).
+"""가이드 모드: 발표자가 '다음'만 누르면 데이터 흐름 순서로 사이트를 안내 (14단계, 약 5분).
 
 켜기: 오른쪽 위 '가이드 모드' 토글 또는 주소 끝 ?guide=1
 넘기기: 자막 띠 버튼, 키보드 ←/→ (스페이스 = 다음), Esc = 끄기
@@ -72,13 +72,13 @@ def build(sig):
     def tile(tag, big, small, lines, cls=""):
         return (f'<div class="g-tile {cls}"><span class="g-tag">{tag}</span><div class="g-big">{big}</div>'
                 f'<div class="g-small">{small}</div>{_ul(lines)}</div>')
-    card_top = ('<div class="g-kicker">결론 먼저</div><h2>투자설명서대로 배당되는지, 블록체인 기록으로 매일 확인</h2><div class="g-tiles">'
-                + tile("문제", f"{wk}회", "업그레이드 뒤 토·일 배당 지급 (BENJI)",
-                       ["문서: '영업일마다 배당 선언'", "실제: 주말에도 지급 → 문서와 다름"], "t-red")
-                + tile("방법", "매일 10:00", "자동 대조 (사람 손 없이)",
-                       ["블록체인 지급 기록 × 투자설명서", "숫자·판정: 코드 / 문서 읽기: 로컬 AI"], "t-blue")
+    card_top = ('<div class="g-kicker">핵심 요약</div><h2>블록체인 기록 기반 투자설명서 배당 조항 일일 검증</h2><div class="g-tiles">'
+                + tile("문제", f"{wk}회", "업그레이드 이후 토·일 배당 지급 (BENJI)",
+                       ["투자설명서: '영업일마다 배당 선언'", "실제: 주말 지급 발생 → 문서와 불일치"], "t-red")
+                + tile("방법", "매일 10:00", "무인 자동 대조",
+                       ["블록체인 지급 기록 × 투자설명서", "수치 · 판정: 코드 / 문서 해석: 로컬 AI"], "t-blue")
                 + tile("결과", "3일 → 3분", "수작업 추정 대비 처리 시간",
-                       ["어긋난 항목만 담당자에게", "근거 확인 후 결론 기록 · 결재"], "t-green")
+                       ["불일치 항목만 담당자에게 전달", "근거 확인 후 결론 기록 · 결재"], "t-green")
                 + '</div>')
 
     # 9번 카드: 프롬프트 → 실제 답변 → 코드 검사 (운용 보수 예시, 저장된 사전 생성 결과 그대로)
@@ -94,31 +94,31 @@ def build(sig):
     ans_html = "<br>".join(re.sub(r"(\d+(?:\.\d+)?)", r"<mark>\1</mark>", "• " + html.escape(ln.lstrip("- "))) for ln in ans.split("\n") if ln.strip())
     tries = [s for s in ex.get("steps", []) if "차 답" in s]
     first_fail = next((s for s in tries if "걸림" in s), "")
-    reason = "'~습니다' 말투" if "말투" in first_fail else (first_fail.split("걸림:")[-1].strip() if first_fail else "")
-    timeline = (f'<div class="g-tl"><span class="x">1차 답 ✗ {html.escape(reason)} 걸림</span><span class="ar">→</span>'
-                f'<span>걸린 이유를 붙여 다시 요청</span><span class="ar">→</span><span class="o">2차 답 ✓ 통과</span><span class="ar">→</span><span>화면 표시</span></div>'
+    reason = "'~습니다' 문체" if "말투" in first_fail else (first_fail.split("걸림:")[-1].strip() if first_fail else "")
+    timeline = (f'<div class="g-tl"><span class="x">1차 답변 ✗ {html.escape(reason)} 미통과</span><span class="ar">→</span>'
+                f'<span>미통과 사유 포함 재작성 요청</span><span class="ar">→</span><span class="o">2차 답변 ✓ 통과</span><span class="ar">→</span><span>화면 표시</span></div>'
                 if reason and len(tries) >= 2 else
-                '<div class="g-tl"><span>LLM 답변</span><span class="ar">→</span><span>코드 검사</span><span class="ar">→</span><span class="x">걸리면 이유 붙여 재요청 (최대 3회)</span><span class="ar">→</span><span class="o">통과 시 화면 표시</span></div>')
-    card_prompt = f"""<div class="g-kicker">생성형 AI 사용 방식 · 투자설명서 질의응답</div><h2>AI 답변은 코드 검사를 통과해야 화면에 표시</h2>
+                '<div class="g-tl"><span>LLM 답변</span><span class="ar">→</span><span>코드 검사</span><span class="ar">→</span><span class="x">미통과 시 사유 포함 재요청 (최대 3회)</span><span class="ar">→</span><span class="o">통과 시 화면 표시</span></div>')
+    card_prompt = f"""<div class="g-kicker">생성형 AI 활용 방식 · 투자설명서 질의응답</div><h2>코드 검증을 통과한 AI 답변만 화면에 표시</h2>
 <div class="g-three">
-<div class="g-box"><h3>① LLM에게 주는 규칙 (프롬프트)</h3>{_ul([
+<div class="g-box"><h3>① LLM 지시 규칙 (프롬프트)</h3>{_ul([
         "검색된 문장 8개만 근거로 답변",
-        "문장에 없으면 '찾지 못함'",
-        "숫자는 문장에 적힌 그대로",
+        "근거 부재 시 '찾지 못함'으로 응답",
+        "숫자는 원문 표기 그대로 인용",
         "근거 문장 번호 함께 제출",
-        "개조식 · 명사형 끝맺음"])}</div>
+        "개조식 · 명사형 종결"])}</div>
 <div class="g-ar">→</div>
-<div class="g-box"><h3>② LLM 답변 (실제 예: 운용 보수)</h3><div class="g-ans">{ans_html}</div>
-<div class="g-ev">근거로 낸 문장: {' · '.join(f'{n}번' for n in evn)} (8개 중)</div></div>
+<div class="g-box"><h3>② LLM 답변 (실제 사례: 운용 보수)</h3><div class="g-ans">{ans_html}</div>
+<div class="g-ev">제출 근거: {' · '.join(f'{n}번' for n in evn)} 문장 (후보 8개 중)</div></div>
 <div class="g-ar">→</div>
-<div class="g-box"><h3>③ 코드 검사 (하나라도 걸리면 차단)</h3>
-<div class="g-chk"><b>✓ 근거 번호</b><span>{' · '.join(f'{n}번' for n in evn)} = 실제로 준 문장 · 없는 번호면 차단</span></div>
-<div class="g-chk"><b>✓ 숫자 대조</b><span>{' · '.join(dict.fromkeys(nums_))} → 근거 문장에 모두 있음 · 없는 숫자면 차단</span></div>
-<div class="g-chk"><b>✓ 말투</b><span>줄 끝 '~다'·'~습니다'면 차단 → 개조식으로</span></div>
-<div class="g-chk"><b>✓ 형식</b><span>답 · 근거 번호 · 찾음 여부를 정해진 형식(JSON)으로</span></div>
+<div class="g-box"><h3>③ 코드 검증 (1개 항목이라도 미통과 시 차단)</h3>
+<div class="g-chk"><b>✓ 근거 번호</b><span>{' · '.join(f'{n}번' for n in evn)} = 실제 제공 문장 · 미제공 번호 인용 시 차단</span></div>
+<div class="g-chk"><b>✓ 숫자 대조</b><span>{' · '.join(dict.fromkeys(nums_))} → 근거 문장과 모두 일치 · 불일치 숫자 포함 시 차단</span></div>
+<div class="g-chk"><b>✓ 문체</b><span>'~다' · '~습니다' 종결 시 차단 → 개조식 재작성</span></div>
+<div class="g-chk"><b>✓ 형식</b><span>답변 · 근거 번호 · 검색 성공 여부를 지정 형식(JSON)으로 제출</span></div>
 </div></div>
-<h3 class="g-h3">이 답이 실제로 거친 과정</h3>{timeline}
-<div class="g-note">3번 모두 걸리면 '근거 확인 미통과' 표시와 원문 제공 · 고래 브리핑에서도 AI가 직접 계산한 숫자($5.53M)를 3번 연속 차단 → 차액은 코드가 계산해 제공하도록 개선</div>"""
+<h3 class="g-h3">실제 처리 과정</h3>{timeline}
+<div class="g-note">3회 모두 미통과 시 '근거 확인 미통과' 표시 및 원문 제공 · 고래 브리핑: AI 자체 계산 수치($5.53M) 3회 연속 차단 → 차액 계산을 코드로 이관</div>"""
     brief_html = ""
     try:
         logs = sorted((C.ROOT / "logs").glob("brief_*.json"))
@@ -132,66 +132,66 @@ def build(sig):
         brief_html = ""
     if not brief_html:
         brief_html = "<h4>🟡 배당 검증 일일 브리핑</h4><b>BENJI 배당 선언일 주말·휴일 포함 여부 확인 필요</b><br>• 업그레이드 후 주말 배당 지급<br>👉 <b>할 일:</b> 검토"
-    card_discord = f"""<div class="g-kicker">매일 자동</div><h2>디스코드 브리핑</h2><div class="g-discord">{brief_html}
+    card_discord = f"""<div class="g-kicker">매일 자동</div><h2>디스코드 일일 브리핑</h2><div class="g-discord">{brief_html}
 <div class="g-f"><b>🐋 고래 흐름</b>{html.escape(whale_line)}</div><div class="g-f"><b>👉 검토하러 가기</b><span class="g-link">검토할 항목 열기</span></div>
-<small>브리핑 에이전트 · 숫자·표현 검사 통과 후 전송 · 개인 채널 + 공개 채널</small></div>"""
-    card_end = ('<div class="g-kicker">결론 · 현업 활용 · 효과</div><h2>문서는 그대로여도, 기록은 매일 확인</h2><div class="g-tiles four">'
-                + tile("속도", "3일 → 3분", "수집부터 리포트까지 (수작업 추정 대비)", ["매일 10:00 자동 실행"], "t-blue")
-                + tile("발견", f"{wk}회", "문서와 다른 토·일 배당 자동 탐지", ["BENJI 업그레이드 뒤"], "t-red")
-                + tile("AI 검증", "98 / 98", "뜻이 틀린 AI 문장 반려 권고", ["300건 측정 · 놓침 0"], "t-violet")
-                + tile("전달", "매일", "디스코드 브리핑 · 개인 + 공개 채널", ["확인 필요 시 검토 링크"], "t-green")
-                + '</div><div class="g-endrow"><div class="g-use"><h3>현업에서 같이 쓰는 방법</h3>'
+<small>브리핑 에이전트 · 수치 · 표현 검증 통과 후 전송 · 개인 채널 + 공개 채널</small></div>"""
+    card_end = ('<div class="g-kicker">결론 · 현업 활용 · 기대 효과</div><h2>투자설명서 개정 여부와 무관하게, 실제 지급 기록은 매일 검증</h2><div class="g-tiles four">'
+                + tile("속도", "3일 → 3분", "수집~리포트 처리 시간 (수작업 추정 대비)", ["매일 10:00 자동 수행"], "t-blue")
+                + tile("발견", f"{wk}회", "투자설명서와 다른 토·일 배당 자동 탐지", ["BENJI 업그레이드 이후"], "t-red")
+                + tile("AI 검증", "98 / 98", "의미 오류 AI 문장 반려 권고", ["300건 측정 · 누락 0건"], "t-violet")
+                + tile("전달", "매일", "디스코드 브리핑 · 개인 + 공개 채널", ["확인 필요 시 검토 화면 링크"], "t-green")
+                + '</div><div class="g-endrow"><div class="g-use"><h3>현업 활용 방안</h3>'
                 + "".join(f'<div class="g-u"><b>{a}</b><span>{b}</span></div>' for a, b in [
-                    ("담당자", "검토할 항목에서 근거 확인 → 결론 · 메모 기록"),
-                    ("팀", "공개 디스코드 채널로 매일 같은 브리핑 공유"),
+                    ("담당자", "검토 화면에서 근거 확인 → 결론 · 검토 의견 기록"),
+                    ("팀", "공개 디스코드 채널로 일일 브리핑 공유"),
                     ("투자자", "배당 계산기 · 투자설명서 AI · 지갑 조회"),
                     ("감사 자료", "Excel 점검표 · 원문 링크 · 판정 규칙 제공")])
-                + f'</div><div class="g-qr"><div><img src="{_img("qr_site.png", "image/png")}"><span>사이트 (지금 써 보기)</span></div>'
-                + f'<div><img src="{_img("qr_discord.png", "image/png")}"><span>매일 브리핑 받기</span></div></div></div>')
+                + f'</div><div class="g-qr"><div><img src="{_img("qr_site.png", "image/png")}"><span>사이트 바로가기</span></div>'
+                + f'<div><img src="{_img("qr_discord.png", "image/png")}"><span>일일 브리핑 구독</span></div></div></div>')
 
     nflow = sum(len(D[f]["flows"]) for f in C.FUNDS)
     ndiv = sum(len(D[f]["div"]) for f in C.FUNDS)
     stages = [   # (아이콘, 단계, 핵심 숫자, 도구)
         ("⛓", "수집", f"거래 {nflow:,}건", ["Blockscout", "Etherscan", "SEC EDGAR", "CoinGecko"]),
-        ("🗂", "정제", f"배당 {ndiv:,}건", ["pandas", "미국 동부 날짜", "거래 종류 분류"]),
+        ("🗂", "정제", f"배당 {ndiv:,}건", ["pandas", "미 동부 시간 기준 정렬", "거래 유형 분류"]),
         ("📐", "분석", "검사 4종", ["지급 요일·주기", "장부 대사", "잔고 비례 ±5%"]),
-        ("🤖", "생성형 AI", "문서 41만 자", ["Ollama phi4 · gemma4", "BM25 검색", "LangGraph 6개"]),
-        ("✅", "확인 · 전달", "매일 약 3분", ["코드 검사", "Streamlit · Plotly", "디스코드"]),
+        ("🤖", "생성형 AI", "문서 41만 자", ["Ollama phi4 · gemma4", "BM25 검색", "LangGraph 에이전트"]),
+        ("✅", "확인 · 전달", "매일 약 3분", ["코드 검증", "Streamlit · Plotly", "디스코드"]),
     ]
     nodes = "".join(
         f'<div class="g-node"><div class="g-ic">{ic}</div><div class="g-st">{i}. {nm}</div><div class="g-num">{num}</div>'
         + "".join(f'<span class="g-chip">{c}</span>' for c in chips) + "</div>"
         for i, (ic, nm, num, chips) in enumerate(stages, 1))
-    card_flow = ('<div class="g-kicker">데이터 처리 · 분석 흐름 · 매일 10:00 자동 실행</div><h2>수집부터 전달까지 한 번에, 매일 약 3분</h2>'
+    card_flow = ('<div class="g-kicker">데이터 처리 · 분석 흐름 · 매일 10:00 자동 수행</div><h2>수집부터 전달까지 일괄 처리, 매일 약 3분</h2>'
                  f'<div class="g-pipe"><div class="g-line"><i></i></div>{nodes}</div>'
-                 '<div class="g-band"><div class="b-code" style="grid-column:1/4">코드: 수집 · 정제 · 숫자 계산 · 판정</div>'
-                 '<div class="b-ai">로컬 AI: 문서 읽기 · 요약</div><div class="b-man">코드 검사 → 사람 결재</div></div>')
+                 '<div class="g-band"><div class="b-code" style="grid-column:1/4">코드: 수집 · 정제 · 수치 계산 · 판정</div>'
+                 '<div class="b-ai">로컬 AI: 문서 해석 · 요약</div><div class="b-man">코드 검증 → 담당자 결재</div></div>')
 
 
     # 관제실 에이전트: 프롬프트는 agent/stack_a.py · report_agent.py 그대로 요약, 예시는 효과 측정(eval/report_eval_20261117_1936) 실제 문장
     roles = [  # (에이전트, 코드가 하는 일, LLM 프롬프트 요지)
-        ("총괄", "조사 3건을 차례로 배정", None),
+        ("총괄", "조사 과제 3건 순차 배정", None),
         ("문서 분석", "투자설명서 키워드 검색", "원문 문장만 근거로 1문장 요약"),
-        ("조사", "도구 3개 실행 (주말 집계·시작 시점·업그레이드)", "도구 결과의 숫자만 써서 2문장, 단정 금지"),
-        ("검증", "다른 경로로 재계산 → 통과/기각 판정", "재계산과 판정을 1문장 설명"),
-        ("감사", "주장 속 숫자가 도구 결과에 있는지 검사", "검사 결과를 1문장 기록"),
-        ("보고", "숫자마다 원래 칸·뜻 찾기 → 승인/반려 권고", "숫자를 원래 뜻대로 썼는지 엄격 판단 (JSON)"),
-        ("결재", "사람이 승인 · 반려", None),
+        ("조사", "분석 도구 3종 실행 (주말 집계 · 시작 시점 · 업그레이드)", "도구 결과 수치만 사용해 2문장 작성, 단정 표현 금지"),
+        ("검증", "별도 경로 재계산 → 통과 · 기각 판정", "재계산 결과와 판정 사유 1문장 설명"),
+        ("감사", "주장 내 수치의 도구 결과 존재 여부 점검", "점검 결과 1문장 기록"),
+        ("보고", "수치별 원천 항목 · 의미 매핑 → 승인 · 반려 권고", "수치의 의미 일치 여부 엄격 판정 (JSON)"),
+        ("결재", "담당자 승인 · 반려", None),
     ]
     rows = "".join(
         f'<tr><td class="a">{a}</td><td><span class="k k-code">코드</span>{c}</td>'
         + (f'<td><span class="k k-ai">LLM</span>{pr}</td>' if pr else '<td class="none">—</td>') + '</tr>'
         for a, c, pr in roles)
-    card_agents = f"""<div class="g-kicker">AI 감사 관제실 · 실행 기록 요약 · 모델 gemma4 26B (로컬)</div><h2>에이전트별 프롬프트와 입력 → 출력</h2>
-<div class="g-ag"><div><table class="g-tbl"><tr><th>에이전트</th><th>코드가 하는 일</th><th>LLM에게 주는 프롬프트 (요지)</th></tr>{rows}</table>
-<div class="g-ev">원칙: 흐름 · 도구 실행 · 판정은 코드, LLM은 정해진 글쓰기 한 가지만</div></div>
-<div class="g-trace"><h3>실제 1건 따라가기 · BENJI 주말 배당</h3>
-<div class="g-step"><b>조사 · 입력</b><span>도구 결과: 업그레이드 전 배당 <mark>125</mark>건 · 후 <mark>528</mark>건 · 후 주말 비율 <mark>27.5</mark>%</span></div>
+    card_agents = f"""<div class="g-kicker">AI 감사 관제실 · 실행 기록 요약 · gemma4 26B (로컬)</div><h2>에이전트별 프롬프트 및 입출력</h2>
+<div class="g-ag"><div><table class="g-tbl"><tr><th>에이전트</th><th>코드 담당 업무</th><th>LLM 프롬프트 (요지)</th></tr>{rows}</table>
+<div class="g-ev">원칙: 흐름 제어 · 도구 실행 · 판정은 코드, LLM은 지정된 문장 작성만 담당</div></div>
+<div class="g-trace"><h3>실제 사례 · BENJI 주말 배당 조사</h3>
+<div class="g-step"><b>조사 · 입력</b><span>도구 결과: 업그레이드 전 배당 <mark>125</mark>건 · 이후 <mark>528</mark>건 · 이후 주말 비율 <mark>27.5</mark>%</span></div>
 <div class="g-step"><b>조사 · 출력</b><span class="bad">"업그레이드 이후 사용자 수가 <mark>125</mark>명에서 <mark>528</mark>명으로 <mark>27.5</mark>% 증가"</span></div>
-<div class="g-step"><b>감사</b><span class="ok">숫자 모두 도구 결과에 있음 → 통과</span><em>숫자만 보고 뜻은 못 봄</em></div>
-<div class="g-step"><b>보고</b><span class="bad">125 · 528: '사용자 수' → 실제 '배당 지급 건수'<br>27.5: '증가율' → 실제 '주말 지급 비율(%)'</span><em>→ 반려 권고</em></div>
-<div class="g-step"><b>결재</b><span>담당자 반려 → 다시 조사</span></div>
-<div class="g-note">같은 방식 300건 측정: 뜻이 틀린 문장 98건 모두 반려 권고 · 맞는 환매 문장 100건 모두 승인 권고</div></div></div>"""
+<div class="g-step"><b>감사</b><span class="ok">수치 전부 도구 결과에 존재 → 통과</span><em>수치 존재 여부만 점검, 의미는 점검 범위 밖</em></div>
+<div class="g-step"><b>보고</b><span class="bad">125 · 528: '사용자 수'로 기술 → 실제 '배당 지급 건수'<br>27.5: '증가율'로 기술 → 실제 '주말 지급 비율(%)'</span><em>→ 반려 권고</em></div>
+<div class="g-step"><b>결재</b><span>담당자 반려 → 재조사</span></div>
+<div class="g-note">동일 방식 300건 측정: 의미 오류 문장 98건 전수 반려 권고 · 정상 환매 문장 100건 전수 승인 권고</div></div></div>"""
 
     cimg = _img("console_dark.jpg", "image/jpeg")
     try:
@@ -199,39 +199,39 @@ def build(sig):
     except OSError:
         console = None      # streamlit.app: 관제실은 이 PC에서만 → 버튼 없음
     S = [
-        dict(kind="card", page="", html=card_top, t="결론 먼저", l=["블록체인 기록 × 투자설명서 매일 자동 대조", "AI 결과는 코드가 검증, 판단은 사람"]),
-        dict(page="", target="market", zoom=1.0, t="왜 이 두 펀드인가",
-             l=[mtxt, "BENJI: 공모 등록 펀드 → 공개 투자설명서와 대조 가능"]),
+        dict(kind="card", page="", html=card_top, t="핵심 요약", l=["블록체인 기록과 투자설명서의 일일 자동 대조", "AI 산출물은 코드로 검증, 최종 판단은 담당자"]),
+        dict(page="", target="market", zoom=1.0, t="분석 대상 선정 배경",
+             l=[mtxt, "BENJI: 공모 등록 펀드로 공개 투자설명서와 대조 가능"]),
         dict(kind="card", page="", html=card_flow, t="데이터 처리 · 분석 흐름",
-             l=["공개 블록체인 기록 · SEC 공시 · 시장 자료 수집 → pandas 정제 → 코드 분석", "생성형 AI는 문서 읽기 · 요약 · 브리핑, 결과는 코드가 검사"]),
-        dict(page="", target="health", t="매일 자동 건강검진",
-             l=["배당 연속성 · 장부 대사 · 잔고 비례 · 문서와 다른 점, 4개 항목", f"미통과 {fails}개 항목만 '검토 필요'로 담당자에게"]),
-        dict(page="", target="callout..bcal", t="핵심 발견: 코드는 변경, 문서는 그대로",
-             l=[f"BENJI 업그레이드({up.date()}) 뒤 토·일 지급 {wk}회 / {len(post)}회 · 문서는 '영업일마다 선언'",
-                f"컨트랙트 {len(ups)}회 변경, 문서(2026-08 재공시)는 그대로 → 날짜별 기록으로만 보임"]),
-        dict(page="review", target="review1", t="'검토 필요' → 사람이 판단",
-             l=["투자설명서 원문 앞뒤 문맥 · 업그레이드 전후 기록 · AI 판정 규칙을 한 화면에", "담당자가 결론(문제 없음 · 추가 확인 · 보고 필요)과 메모 기록"]),
-        dict(page="lookup", target="fair", zoom=1.15, t=f"잔고의 {mult:,.0f}배를 받는 지갑",
-             l=[f"BUIDL 배당 {len(fr):,}건 중 {len(bad):,}건({len(bad) / len(fr) * 100:.0f}%)이 잔고 비례에서 벗어남",
-                "이더리움 밖 보유분(다른 체인·장부)까지 배당받는 것으로 추정 → 담당자 확인 대상"]),
-        dict(page="ask", target="answer", t="41만 자 문서, 질문 하나로",
-             l=["예: 운용 보수 → 총 0.22%, 면제 후 0.20% (근거 원문 함께)", "로컬 LLM이 원문에서 문장 검색 → 그 문장만으로 답변"]),
-        dict(kind="card", page="ask", html=card_prompt, t="LLM에게 주는 규칙, 코드가 하는 확인",
-             l=["프롬프트: 검색된 문장만 근거, 숫자는 문장 그대로", "코드: 근거 번호 · 숫자 · 말투 검사, 걸리면 이유 붙여 재요청 (최대 3회)"]),
-        dict(kind="image", page="ask", img=cimg, box=[1.6, 24.5, 64.2, 49.0], t="AI 감사 관제실: 에이전트 6개 분업",
+             l=["블록체인 기록 · SEC 공시 · 시장 자료 수집 → pandas 정제 → 코드 기반 분석", "생성형 AI: 문서 해석 · 요약 · 브리핑 작성, 산출물은 코드로 검증"]),
+        dict(page="", target="health", t="일일 자동 점검",
+             l=["배당 연속성 · 장부 대사 · 잔고 비례 · 문서 불일치 4개 항목 점검", f"미통과 {fails}개 항목만 '검토 필요'로 담당자에게 전달"]),
+        dict(page="", target="callout..bcal", t="핵심 발견: 컨트랙트 변경, 투자설명서 미반영",
+             l=[f"BENJI 업그레이드({up.date()}) 이후 토·일 지급 {wk}회 / {len(post)}회 · 투자설명서: '영업일마다 선언'",
+                f"컨트랙트 {len(ups)}회 변경에도 투자설명서(2026-08 재공시) 문구 유지 → 일자별 기록으로만 확인 가능"]),
+        dict(page="review", target="review1", t="검토 대상 항목의 담당자 판단",
+             l=["투자설명서 원문 · 업그레이드 전후 기록 · AI 판정 근거를 한 화면에 제공", "담당자 결론(문제 없음 · 추가 확인 · 보고 필요) 및 검토 의견 기록"]),
+        dict(page="lookup", target="fair", zoom=1.15, t=f"보유 잔고 대비 {mult:,.0f}배 배당 수령 지갑",
+             l=[f"BUIDL 배당 {len(fr):,}건 중 {len(bad):,}건({len(bad) / len(fr) * 100:.0f}%) 잔고 비례 기준 이탈",
+                "이더리움 외 보유분(타 체인 · 장부) 포함 배당으로 추정 → 담당자 확인 대상"]),
+        dict(page="ask", target="answer", t="투자설명서 질의응답 (원문 41만 자 기반)",
+             l=["예시: 운용 보수 총 0.22%, 면제 후 0.20% (근거 원문 병기)", "로컬 LLM: 원문 내 관련 문장 검색 후 해당 문장만으로 답변 작성"]),
+        dict(kind="card", page="ask", html=card_prompt, t="프롬프트 설계와 코드 검증",
+             l=["프롬프트: 검색된 문장만 근거로 사용, 숫자는 원문 그대로 인용", "코드 검증: 근거 번호 · 숫자 · 문체 점검, 미통과 시 사유 포함 재작성 요청 (최대 3회)"]),
+        dict(kind="image", page="ask", img=cimg, box=[1.6, 24.5, 64.2, 49.0], t="AI 감사 관제실: 6개 에이전트 역할 분담",
              live=console and [console, "실제 관제실 열기 ↗"],
-             l=["총괄 → 문서 분석 → 조사 → 검증 → 감사 → 보고 → 사람 결재", "검증·감사를 통과한 건만 결재란으로"]),
-        dict(kind="image", page="ask", img=cimg, box=[1.6, 75.0, 48.0, 25.0], t="AI가 틀려도 막는 구조",
+             l=["총괄 → 문서 분석 → 조사 → 검증 → 감사 → 보고 → 담당자 결재", "검증 · 감사 통과 건만 결재 단계로 상신"]),
+        dict(kind="image", page="ask", img=cimg, box=[1.6, 75.0, 48.0, 25.0], t="AI 오류 방지 체계",
              live=console and [console, "실제 관제실 열기 ↗"],
-             l=["뜻이 틀린 조사 문장 → 반려 · 재계산 일치 → 승인 · 근거 없는 가설 → 검증에서 기각", "숫자는 맞아도 뜻이 틀리면 반려 권고 (300건 중 98건 모두 적발)"]),
-        dict(kind="card", page="ask", html=card_agents, t="에이전트별 프롬프트와 입력 → 출력",
-             l=["흐름 · 도구 실행 · 판정은 코드, LLM(gemma4 로컬)은 정해진 글쓰기 한 가지만",
-                "실제 예: 숫자는 맞고 뜻이 틀린 문장 → 감사는 통과, 보고 에이전트가 적발"],
+             l=["의미 오류 조사 문장: 반려 · 재계산 일치: 승인 · 근거 없는 가설: 검증 단계 기각", "수치는 정확하나 의미가 다른 문장도 반려 권고 (300건 측정, 98건 전수 탐지)"]),
+        dict(kind="card", page="ask", html=card_agents, t="에이전트별 프롬프트 및 입출력",
+             l=["흐름 제어 · 도구 실행 · 판정은 코드, LLM(gemma4 로컬)은 지정된 문장 작성만 담당",
+                "실제 사례: 수치는 정확하나 의미가 다른 문장 → 감사 통과, 보고 에이전트가 탐지"],
              live=console and [console, "실제 실행 기록 열기 ↗"]),
-        dict(kind="card", page="ask", html=card_discord, t="매일 자동 브리핑", live=[DISCORD, "실제 디스코드 열기 ↗"],
-             l=["수집 완료 후 AI가 결론 · 고래 흐름 · 할 일 요약 → 디스코드", "확인 필요 시 '검토하러 가기' 링크"]),
-        dict(kind="card", page="ask", html=card_end, t="정리",
-             l=["약 3일 → 약 3분, 매일 자동 · AI 결과는 코드가 검증, 판단은 사람", "QR로 사이트와 매일 브리핑 바로 사용 가능"]),
+        dict(kind="card", page="ask", html=card_discord, t="일일 자동 브리핑", live=[DISCORD, "실제 디스코드 열기 ↗"],
+             l=["수집 완료 후 AI가 결론 · 고래 동향 · 조치 사항 요약 → 디스코드 전송", "확인 필요 시 검토 화면 링크 제공"]),
+        dict(kind="card", page="ask", html=card_end, t="결론 및 기대 효과",
+             l=["처리 시간 약 3일 → 약 3분, 매일 자동 수행 · AI 산출물은 코드 검증, 최종 판단은 담당자", "QR 코드로 사이트 및 일일 브리핑 즉시 이용 가능"]),
     ]
     for i, s in enumerate(S, 1):
         s["n"] = i

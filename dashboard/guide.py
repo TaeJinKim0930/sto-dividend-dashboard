@@ -135,14 +135,19 @@ def build(sig):
     card_discord = f"""<div class="g-kicker">매일 자동</div><h2>디스코드 브리핑</h2><div class="g-discord">{brief_html}
 <div class="g-f"><b>🐋 고래 흐름</b>{html.escape(whale_line)}</div><div class="g-f"><b>👉 검토하러 가기</b><span class="g-link">검토할 항목 열기</span></div>
 <small>브리핑 에이전트 · 숫자·표현 검사 통과 후 전송 · 개인 채널 + 공개 채널</small></div>"""
-    card_end = f"""<div class="g-kicker">결론 · 현업 활용 · 효과</div><h2>문서는 그대로여도, 기록은 매일 확인</h2>
-<div class="g-cols"><div class="g-box">{_ul([
-        "수집부터 리포트까지: 약 3일(수작업 추정) → <b>약 3분, 매일 자동</b>",
-        "뜻이 틀린 AI 조사 문장 <b>98건 모두 반려 권고</b> (300건 측정)",
-        f"문서와 다른 배당 요일 자동 탐지 (BENJI 토·일 {wk}회)",
-        "검토 화면에서 근거 확인 → 담당자 결론 기록 · Excel 점검표 제공"])}</div>
-<div class="g-qr"><div><img src="{_img('qr_site.png', 'image/png')}"><span>사이트 (지금 써 보기)</span></div>
-<div><img src="{_img('qr_discord.png', 'image/png')}"><span>매일 브리핑 받기</span></div></div></div>"""
+    card_end = ('<div class="g-kicker">결론 · 현업 활용 · 효과</div><h2>문서는 그대로여도, 기록은 매일 확인</h2><div class="g-tiles four">'
+                + tile("속도", "3일 → 3분", "수집부터 리포트까지 (수작업 추정 대비)", ["매일 10:00 자동 실행"], "t-blue")
+                + tile("발견", f"{wk}회", "문서와 다른 토·일 배당 자동 탐지", ["BENJI 업그레이드 뒤"], "t-red")
+                + tile("AI 검증", "98 / 98", "뜻이 틀린 AI 문장 반려 권고", ["300건 측정 · 놓침 0"], "t-violet")
+                + tile("전달", "매일", "디스코드 브리핑 · 개인 + 공개 채널", ["확인 필요 시 검토 링크"], "t-green")
+                + '</div><div class="g-endrow"><div class="g-use"><h3>현업에서 같이 쓰는 방법</h3>'
+                + "".join(f'<div class="g-u"><b>{a}</b><span>{b}</span></div>' for a, b in [
+                    ("담당자", "검토할 항목에서 근거 확인 → 결론 · 메모 기록"),
+                    ("팀", "공개 디스코드 채널로 매일 같은 브리핑 공유"),
+                    ("투자자", "배당 계산기 · 투자설명서 AI · 지갑 조회"),
+                    ("감사 자료", "Excel 점검표 · 원문 링크 · 판정 규칙 제공")])
+                + f'</div><div class="g-qr"><div><img src="{_img("qr_site.png", "image/png")}"><span>사이트 (지금 써 보기)</span></div>'
+                + f'<div><img src="{_img("qr_discord.png", "image/png")}"><span>매일 브리핑 받기</span></div></div></div>')
 
     nflow = sum(len(D[f]["flows"]) for f in C.FUNDS)
     ndiv = sum(len(D[f]["div"]) for f in C.FUNDS)
@@ -161,6 +166,32 @@ def build(sig):
                  f'<div class="g-pipe"><div class="g-line"><i></i></div>{nodes}</div>'
                  '<div class="g-band"><div class="b-code" style="grid-column:1/4">코드: 수집 · 정제 · 숫자 계산 · 판정</div>'
                  '<div class="b-ai">로컬 AI: 문서 읽기 · 요약</div><div class="b-man">코드 검사 → 사람 결재</div></div>')
+
+
+    # 관제실 에이전트: 프롬프트는 agent/stack_a.py · report_agent.py 그대로 요약, 예시는 효과 측정(eval/report_eval_20261117_1936) 실제 문장
+    roles = [  # (에이전트, 코드가 하는 일, LLM 프롬프트 요지)
+        ("총괄", "조사 3건을 차례로 배정", None),
+        ("문서 분석", "투자설명서 키워드 검색", "원문 문장만 근거로 1문장 요약"),
+        ("조사", "도구 3개 실행 (주말 집계·시작 시점·업그레이드)", "도구 결과의 숫자만 써서 2문장, 단정 금지"),
+        ("검증", "다른 경로로 재계산 → 통과/기각 판정", "재계산과 판정을 1문장 설명"),
+        ("감사", "주장 속 숫자가 도구 결과에 있는지 검사", "검사 결과를 1문장 기록"),
+        ("보고", "숫자마다 원래 칸·뜻 찾기 → 승인/반려 권고", "숫자를 원래 뜻대로 썼는지 엄격 판단 (JSON)"),
+        ("결재", "사람이 승인 · 반려", None),
+    ]
+    rows = "".join(
+        f'<tr><td class="a">{a}</td><td><span class="k k-code">코드</span>{c}</td>'
+        + (f'<td><span class="k k-ai">LLM</span>{pr}</td>' if pr else '<td class="none">—</td>') + '</tr>'
+        for a, c, pr in roles)
+    card_agents = f"""<div class="g-kicker">AI 감사 관제실 · 실행 기록 요약 · 모델 gemma4 26B (로컬)</div><h2>에이전트별 프롬프트와 입력 → 출력</h2>
+<div class="g-ag"><div><table class="g-tbl"><tr><th>에이전트</th><th>코드가 하는 일</th><th>LLM에게 주는 프롬프트 (요지)</th></tr>{rows}</table>
+<div class="g-ev">원칙: 흐름 · 도구 실행 · 판정은 코드, LLM은 정해진 글쓰기 한 가지만</div></div>
+<div class="g-trace"><h3>실제 1건 따라가기 · BENJI 주말 배당</h3>
+<div class="g-step"><b>조사 · 입력</b><span>도구 결과: 업그레이드 전 배당 <mark>125</mark>건 · 후 <mark>528</mark>건 · 후 주말 비율 <mark>27.5</mark>%</span></div>
+<div class="g-step"><b>조사 · 출력</b><span class="bad">"업그레이드 이후 사용자 수가 <mark>125</mark>명에서 <mark>528</mark>명으로 <mark>27.5</mark>% 증가"</span></div>
+<div class="g-step"><b>감사</b><span class="ok">숫자 모두 도구 결과에 있음 → 통과</span><em>숫자만 보고 뜻은 못 봄</em></div>
+<div class="g-step"><b>보고</b><span class="bad">125 · 528: '사용자 수' → 실제 '배당 지급 건수'<br>27.5: '증가율' → 실제 '주말 지급 비율(%)'</span><em>→ 반려 권고</em></div>
+<div class="g-step"><b>결재</b><span>담당자 반려 → 다시 조사</span></div>
+<div class="g-note">같은 방식 300건 측정: 뜻이 틀린 문장 98건 모두 반려 권고 · 맞는 환매 문장 100건 모두 승인 권고</div></div></div>"""
 
     cimg = _img("console_dark.jpg", "image/jpeg")
     try:
@@ -193,6 +224,10 @@ def build(sig):
         dict(kind="image", page="ask", img=cimg, box=[1.6, 75.0, 48.0, 25.0], t="AI가 틀려도 막는 구조",
              live=console and [console, "실제 관제실 열기 ↗"],
              l=["뜻이 틀린 조사 문장 → 반려 · 재계산 일치 → 승인 · 근거 없는 가설 → 검증에서 기각", "숫자는 맞아도 뜻이 틀리면 반려 권고 (300건 중 98건 모두 적발)"]),
+        dict(kind="card", page="ask", html=card_agents, t="에이전트별 프롬프트와 입력 → 출력",
+             l=["흐름 · 도구 실행 · 판정은 코드, LLM(gemma4 로컬)은 정해진 글쓰기 한 가지만",
+                "실제 예: 숫자는 맞고 뜻이 틀린 문장 → 감사는 통과, 보고 에이전트가 적발"],
+             live=console and [console, "실제 실행 기록 열기 ↗"]),
         dict(kind="card", page="ask", html=card_discord, t="매일 자동 브리핑", live=[DISCORD, "실제 디스코드 열기 ↗"],
              l=["수집 완료 후 AI가 결론 · 고래 흐름 · 할 일 요약 → 디스코드", "확인 필요 시 '검토하러 가기' 링크"]),
         dict(kind="card", page="ask", html=card_end, t="정리",
@@ -291,6 +326,28 @@ CODE = r"""
       #g-card .g-tl span { padding:6px 12px; border-radius:8px; background:#1f2937; }
       #g-card .g-tl span.ar { background:none; padding:0; color:#e0a100; }
       #g-card .g-tl span.x { background:rgba(248,113,113,.16); color:#fca5a5; } #g-card .g-tl span.o { background:rgba(52,211,153,.16); color:#6ee7b7; }
+      #g-card .g-tiles.four { grid-template-columns:repeat(4,1fr); }
+      #g-card .g-tiles.four .g-big { font-size:34px; }
+      #g-card .g-tile.t-violet { border-top-color:#a78bfa; } #g-card .t-violet .g-big { color:#c4b5fd; }
+      #g-card .g-endrow { display:grid; grid-template-columns:1fr auto; gap:20px; margin-top:16px; align-items:center; }
+      #g-card .g-use h3 { margin:0 0 8px; }
+      #g-card .g-u { display:grid; grid-template-columns:84px 1fr; gap:10px; font-size:16px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.07); }
+      #g-card .g-u b { color:#fcd34d; } #g-card .g-u:last-child { border-bottom:0; }
+      #g-card .g-endrow .g-qr img { width:150px; height:150px; }
+      #g-card .g-ag { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; align-items:start; }
+      #g-card .g-tbl { width:100%; border-collapse:collapse; font-size:14px; }
+      #g-card .g-tbl th { text-align:left; font-size:12.5px; color:#9ca3af; font-weight:600; padding:4px 6px; border-bottom:1px solid rgba(255,255,255,.15); }
+      #g-card .g-tbl td { padding:6px 6px; border-bottom:1px solid rgba(255,255,255,.07); vertical-align:top; line-height:1.4; }
+      #g-card .g-tbl td.a { font-weight:700; white-space:nowrap; color:#f3f4f6; } #g-card .g-tbl td.none { color:#6b7280; }
+      #g-card .k { display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; margin-right:6px; vertical-align:1px; }
+      #g-card .k-code { background:rgba(96,165,250,.18); color:#93c5fd; } #g-card .k-ai { background:rgba(167,139,250,.2); color:#c4b5fd; }
+      #g-card .g-trace { background:#161b22; border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:12px 14px; }
+      #g-card .g-trace h3 { margin:0 0 8px; font-size:15px; }
+      #g-card .g-step { display:grid; grid-template-columns:78px 1fr; gap:4px 8px; font-size:14px; line-height:1.45; padding:6px 0; border-bottom:1px dashed rgba(255,255,255,.1); }
+      #g-card .g-step b { color:#9ca3af; font-size:12.5px; padding-top:2px; }
+      #g-card .g-step em { grid-column:2; font-style:normal; font-size:12.5px; color:#9ca3af; }
+      #g-card .g-step .bad { color:#fca5a5; } #g-card .g-step .ok { color:#6ee7b7; }
+      #g-card .g-trace .g-note { margin-top:10px; font-size:13.5px; }
       #g-bar button:disabled { opacity:.45; cursor:default; }
       #g-bar button.pri { background:#e0a100; color:#111; border-color:#e0a100; font-weight:700; }
       #g-bar .meta { font-size:12px; color:#9ca3af; text-align:right; margin-top:8px; }

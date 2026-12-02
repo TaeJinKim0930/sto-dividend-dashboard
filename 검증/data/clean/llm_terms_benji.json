@@ -4,9 +4,9 @@
  "harness": "v2.2",
  "model": "phi4:14b",
  "num_ctx": 16384,
- "seconds": 111.1,
+ "seconds": 36.8,
  "dry_run": false,
- "run_dir": "20261202_090459_BENJI_extract",
+ "run_dir": "20261202_100105_BENJI_extract",
  "runs": 5,
  "excerpt_chars": 11967,
  "sentences": 56,
@@ -86,7 +86,7 @@
     "Therefore, the Fund will be closed on the days on which the following holidays are observed: New Year’s Day, Martin Luther King, Jr.",
     "Both the NYSE and FRBNY are also closed on weekends and may be closed because of an emergency or other unanticipated event."
    ],
-   "agreement": 0.8,
+   "agreement": 1.0,
    "statuses": {
     "verified": 5
    }
@@ -102,7 +102,7 @@
     "The Fund also tries to maintain a stable $1.00 share price.",
     "The Fund uses the amortized cost method of valuation to seek to maintain a stable $1.00 share price and does not currently intend to impose liquidity fees on Fund redemptions."
    ],
-   "agreement": 1.0,
+   "agreement": 0.6,
    "statuses": {
     "verified": 5
    }

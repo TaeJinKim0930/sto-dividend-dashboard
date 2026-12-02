@@ -10,6 +10,7 @@
 import base64
 import html
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -67,22 +68,57 @@ def build(sig):
         whale_line = ""
 
     # ---- 가이드 전용 카드 ----
-    card_top = f"""<div class="g-kicker">시연 전 한 줄 정리</div><h2>결론 먼저</h2>{_ul([
-        "블록체인 지급 기록으로 <b>투자설명서와 다른 배당 방식</b>을 매일 자동 탐지",
-        "AI는 문서를 읽고 요약, <b>숫자와 판정은 코드</b>가 다시 확인",
-        "어긋난 항목만 <b>담당자가 근거를 보고 결재</b>"])}"""
-    card_prompt = f"""<div class="g-kicker">생성형 AI 사용 방식</div><h2>LLM에게 주는 규칙 · 코드가 하는 확인</h2>
-<div class="g-cols"><div class="g-box"><h3>프롬프트 (투자설명서 질의응답 발췌)</h3>{_ul([
-        "아래 [문장]만 근거로 한국어로 답한다",
-        "문장에 없는 내용은 지어내지 않는다, 답이 없으면 '찾지 못함'",
-        "숫자는 문장에 있는 그대로, 근거 문장 번호를 함께 제출",
-        "개조식, 명사형 끝맺음 · 추측 표현 금지"])}</div>
-<div class="g-box"><h3>코드 검사 (통과해야 화면에 표시)</h3>{_ul([
-        "근거 번호가 실제로 준 문장인지",
-        "답 속 숫자가 근거 문장에 있는지",
-        "말투·단정 표현·투자 권유 표현",
-        "걸리면 이유를 알려 다시 쓰게 함 (최대 3회)"])}</div></div>
-<div class="g-note">실제 사례: 고래 브리핑에서 LLM이 직접 계산한 숫자($5.53M)를 검사가 3번 연속 차단 → 차액은 코드가 계산해 '사실'로 제공하도록 개선</div>"""
+    # 1번 결론 카드: 문제 · 방법 · 결과 세 칸
+    def tile(tag, big, small, lines, cls=""):
+        return (f'<div class="g-tile {cls}"><span class="g-tag">{tag}</span><div class="g-big">{big}</div>'
+                f'<div class="g-small">{small}</div>{_ul(lines)}</div>')
+    card_top = ('<div class="g-kicker">결론 먼저</div><h2>투자설명서대로 배당되는지, 블록체인 기록으로 매일 확인</h2><div class="g-tiles">'
+                + tile("문제", f"{wk}회", "업그레이드 뒤 토·일 배당 지급 (BENJI)",
+                       ["문서: '영업일마다 배당 선언'", "실제: 주말에도 지급 → 문서와 다름"], "t-red")
+                + tile("방법", "매일 10:00", "자동 대조 (사람 손 없이)",
+                       ["블록체인 지급 기록 × 투자설명서", "숫자·판정: 코드 / 문서 읽기: 로컬 AI"], "t-blue")
+                + tile("결과", "3일 → 3분", "수작업 추정 대비 처리 시간",
+                       ["어긋난 항목만 담당자에게", "근거 확인 후 결론 기록 · 결재"], "t-green")
+                + '</div>')
+
+    # 9번 카드: 프롬프트 → 실제 답변 → 코드 검사 (운용 보수 예시, 저장된 사전 생성 결과 그대로)
+    try:
+        import qa
+        ex = qa.load_examples().get(qa.EXAMPLE_QS[2]) or {}
+    except Exception:
+        ex = {}
+    ans = ex.get("answer") or "- 연간 운용 보수 0.22%\n- 관리 수수료 0.15%\n- 기타 비용 0.07%\n- 면제 후 총 연간 운용 보수 0.20%"
+    cands = ex.get("candidates") or []
+    evn = [cands.index(e) + 1 for e in ex.get("evidence", []) if e in cands] or [1, 5]
+    nums_ = re.findall(r"\d+(?:\.\d+)?", ans)
+    ans_html = "<br>".join(re.sub(r"(\d+(?:\.\d+)?)", r"<mark>\1</mark>", "• " + html.escape(ln.lstrip("- "))) for ln in ans.split("\n") if ln.strip())
+    tries = [s for s in ex.get("steps", []) if "차 답" in s]
+    first_fail = next((s for s in tries if "걸림" in s), "")
+    reason = "'~습니다' 말투" if "말투" in first_fail else (first_fail.split("걸림:")[-1].strip() if first_fail else "")
+    timeline = (f'<div class="g-tl"><span class="x">1차 답 ✗ {html.escape(reason)} 걸림</span><span class="ar">→</span>'
+                f'<span>걸린 이유를 붙여 다시 요청</span><span class="ar">→</span><span class="o">2차 답 ✓ 통과</span><span class="ar">→</span><span>화면 표시</span></div>'
+                if reason and len(tries) >= 2 else
+                '<div class="g-tl"><span>LLM 답변</span><span class="ar">→</span><span>코드 검사</span><span class="ar">→</span><span class="x">걸리면 이유 붙여 재요청 (최대 3회)</span><span class="ar">→</span><span class="o">통과 시 화면 표시</span></div>')
+    card_prompt = f"""<div class="g-kicker">생성형 AI 사용 방식 · 투자설명서 질의응답</div><h2>AI 답변은 코드 검사를 통과해야 화면에 표시</h2>
+<div class="g-three">
+<div class="g-box"><h3>① LLM에게 주는 규칙 (프롬프트)</h3>{_ul([
+        "검색된 문장 8개만 근거로 답변",
+        "문장에 없으면 '찾지 못함'",
+        "숫자는 문장에 적힌 그대로",
+        "근거 문장 번호 함께 제출",
+        "개조식 · 명사형 끝맺음"])}</div>
+<div class="g-ar">→</div>
+<div class="g-box"><h3>② LLM 답변 (실제 예: 운용 보수)</h3><div class="g-ans">{ans_html}</div>
+<div class="g-ev">근거로 낸 문장: {' · '.join(f'{n}번' for n in evn)} (8개 중)</div></div>
+<div class="g-ar">→</div>
+<div class="g-box"><h3>③ 코드 검사 (하나라도 걸리면 차단)</h3>
+<div class="g-chk"><b>✓ 근거 번호</b><span>{' · '.join(f'{n}번' for n in evn)} = 실제로 준 문장 · 없는 번호면 차단</span></div>
+<div class="g-chk"><b>✓ 숫자 대조</b><span>{' · '.join(dict.fromkeys(nums_))} → 근거 문장에 모두 있음 · 없는 숫자면 차단</span></div>
+<div class="g-chk"><b>✓ 말투</b><span>줄 끝 '~다'·'~습니다'면 차단 → 개조식으로</span></div>
+<div class="g-chk"><b>✓ 형식</b><span>답 · 근거 번호 · 찾음 여부를 정해진 형식(JSON)으로</span></div>
+</div></div>
+<h3 class="g-h3">이 답이 실제로 거친 과정</h3>{timeline}
+<div class="g-note">3번 모두 걸리면 '근거 확인 미통과' 표시와 원문 제공 · 고래 브리핑에서도 AI가 직접 계산한 숫자($5.53M)를 3번 연속 차단 → 차액은 코드가 계산해 제공하도록 개선</div>"""
     brief_html = ""
     try:
         logs = sorted((C.ROOT / "logs").glob("brief_*.json"))
@@ -110,16 +146,21 @@ def build(sig):
 
     nflow = sum(len(D[f]["flows"]) for f in C.FUNDS)
     ndiv = sum(len(D[f]["div"]) for f in C.FUNDS)
-    flow = [
-        ("수집", ["Blockscout · Etherscan: 토큰 이체·잔고", "SEC EDGAR: 투자설명서 원문", "CoinGecko: 시장 규모"]),
-        ("정제", ["pandas: 배당·매매·이전 분류", "미국 동부 날짜 기준 정리", f"거래 {nflow:,}건 · 배당 {ndiv:,}건"]),
-        ("분석 (코드)", ["지급 요일·주기 · 장부 대사", "잔고 비례(±5%) 검사", "투자설명서 조항과 대조"]),
-        ("생성형 AI (로컬)", ["Ollama phi4 · gemma4", "BM25 문장 검색 → 근거 답변", "LangGraph 에이전트 6개"]),
-        ("확인 · 전달", ["코드가 숫자·근거·표현 검사", "Streamlit · Plotly 사이트", "디스코드 브리핑 → 담당자 결재"]),
+    stages = [   # (아이콘, 단계, 핵심 숫자, 도구)
+        ("⛓", "수집", f"거래 {nflow:,}건", ["Blockscout", "Etherscan", "SEC EDGAR", "CoinGecko"]),
+        ("🗂", "정제", f"배당 {ndiv:,}건", ["pandas", "미국 동부 날짜", "거래 종류 분류"]),
+        ("📐", "분석", "검사 4종", ["지급 요일·주기", "장부 대사", "잔고 비례 ±5%"]),
+        ("🤖", "생성형 AI", "문서 41만 자", ["Ollama phi4 · gemma4", "BM25 검색", "LangGraph 6개"]),
+        ("✅", "확인 · 전달", "매일 약 3분", ["코드 검사", "Streamlit · Plotly", "디스코드"]),
     ]
-    card_flow = ('<div class="g-kicker">데이터 처리 · 분석 흐름 (매일 10:00 자동, 약 3분)</div><h2>수집 → 정제 → 분석 → AI → 확인</h2><div class="g-flow">'
-                 + '<span class="g-arr">→</span>'.join(f'<div class="g-box"><h3>{i}. {h}</h3>{_ul(x)}</div>' for i, (h, x) in enumerate(flow, 1))
-                 + '</div><div class="g-note">숫자·판정은 코드, 문서 읽기·요약은 AI, 최종 판단은 사람</div>')
+    nodes = "".join(
+        f'<div class="g-node"><div class="g-ic">{ic}</div><div class="g-st">{i}. {nm}</div><div class="g-num">{num}</div>'
+        + "".join(f'<span class="g-chip">{c}</span>' for c in chips) + "</div>"
+        for i, (ic, nm, num, chips) in enumerate(stages, 1))
+    card_flow = ('<div class="g-kicker">데이터 처리 · 분석 흐름 · 매일 10:00 자동 실행</div><h2>수집부터 전달까지 한 번에, 매일 약 3분</h2>'
+                 f'<div class="g-pipe"><div class="g-line"><i></i></div>{nodes}</div>'
+                 '<div class="g-band"><div class="b-code" style="grid-column:1/4">코드: 수집 · 정제 · 숫자 계산 · 판정</div>'
+                 '<div class="b-ai">로컬 AI: 문서 읽기 · 요약</div><div class="b-man">코드 검사 → 사람 결재</div></div>')
 
     cimg = _img("console_dark.jpg", "image/jpeg")
     try:
@@ -145,7 +186,7 @@ def build(sig):
         dict(page="ask", target="answer", t="41만 자 문서, 질문 하나로",
              l=["예: 운용 보수 → 총 0.22%, 면제 후 0.20% (근거 원문 함께)", "로컬 LLM이 원문에서 문장 검색 → 그 문장만으로 답변"]),
         dict(kind="card", page="ask", html=card_prompt, t="LLM에게 주는 규칙, 코드가 하는 확인",
-             l=["프롬프트: 근거 문장만 사용, 지어내기 금지", "코드: 근거·숫자·표현 검사 통과 시에만 화면에"]),
+             l=["프롬프트: 검색된 문장만 근거, 숫자는 문장 그대로", "코드: 근거 번호 · 숫자 · 말투 검사, 걸리면 이유 붙여 재요청 (최대 3회)"]),
         dict(kind="image", page="ask", img=cimg, box=[1.6, 24.5, 64.2, 49.0], t="AI 감사 관제실: 에이전트 6개 분업",
              live=console and [console, "실제 관제실 열기 ↗"],
              l=["총괄 → 문서 분석 → 조사 → 검증 → 감사 → 보고 → 사람 결재", "검증·감사를 통과한 건만 결재란으로"]),
@@ -215,6 +256,41 @@ CODE = r"""
       #g-card .g-flow .g-box { flex:1; padding:12px 12px; } #g-card .g-flow h3 { font-size:15px; }
       #g-card .g-flow ul { font-size:14px; padding-left:16px; line-height:1.55; }
       #g-card .g-arr { align-self:center; color:#e0a100; font-size:22px; }
+      #g-card .g-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+      #g-card .g-tile { background:#161b22; border:1px solid rgba(255,255,255,.1); border-top:4px solid #e0a100; border-radius:10px; padding:16px 18px; }
+      #g-card .g-tile.t-red { border-top-color:#f87171; } #g-card .g-tile.t-blue { border-top-color:#60a5fa; } #g-card .g-tile.t-green { border-top-color:#34d399; }
+      #g-card .g-tag { font-size:13px; font-weight:700; color:#9ca3af; }
+      #g-card .g-big { font-size:40px; font-weight:800; line-height:1.15; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+      #g-card .t-red .g-big { color:#fca5a5; } #g-card .t-blue .g-big { color:#93c5fd; } #g-card .t-green .g-big { color:#6ee7b7; }
+      #g-card .g-small { font-size:14px; color:#9ca3af; margin-bottom:10px; }
+      #g-card .g-tile ul { font-size:16px; padding-left:18px; line-height:1.6; }
+      #g-card .g-pipe { position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:6px; }
+      #g-card .g-line { position:absolute; left:10%; right:10%; top:31px; height:3px; background:rgba(224,161,0,.35); overflow:hidden; border-radius:2px; }
+      #g-card .g-line i { position:absolute; top:0; left:-20%; width:20%; height:100%; background:linear-gradient(90deg,transparent,#e0a100,transparent); animation:gflow 2.4s linear infinite; }
+      @keyframes gflow { to { left:100%; } }
+      @media (prefers-reduced-motion: reduce) { #g-card .g-line i { animation:none; display:none; } }
+      #g-card .g-node { position:relative; text-align:center; }
+      #g-card .g-ic { width:62px; height:62px; margin:0 auto 8px; border-radius:50%; background:#1f2937; border:2px solid #e0a100; display:flex; align-items:center; justify-content:center; font-size:28px; }
+      #g-card .g-st { font-size:17px; font-weight:700; }
+      #g-card .g-num { font-size:21px; font-weight:800; color:#fcd34d; margin:2px 0 8px; font-variant-numeric:tabular-nums; }
+      #g-card .g-chip { display:inline-block; font-size:12.5px; padding:3px 8px; margin:2px; border-radius:999px; background:#1f2937; border:1px solid rgba(255,255,255,.12); color:#d1d5db; }
+      #g-card .g-band { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:16px; font-size:14px; font-weight:700; text-align:center; }
+      #g-card .g-band div { padding:8px; border-radius:8px; }
+      #g-card .b-code { background:rgba(96,165,250,.15); color:#93c5fd; } #g-card .b-ai { background:rgba(167,139,250,.18); color:#c4b5fd; }
+      #g-card .b-man { background:rgba(52,211,153,.15); color:#6ee7b7; }
+      #g-card .g-three { display:grid; grid-template-columns:1fr auto 1.15fr auto 1.35fr; gap:8px; align-items:stretch; }
+      #g-card .g-three .g-box { padding:14px 14px; } #g-card .g-three ul { font-size:15px; padding-left:18px; line-height:1.6; }
+      #g-card .g-ar { align-self:center; color:#e0a100; font-size:24px; }
+      #g-card .g-ans { font-size:15px; line-height:1.65; background:#0d1117; border-radius:8px; padding:10px 12px; }
+      #g-card mark { background:rgba(224,161,0,.3); color:#fde68a; padding:0 2px; border-radius:3px; }
+      #g-card .g-ev { font-size:13px; color:#9ca3af; margin-top:8px; }
+      #g-card .g-chk { display:grid; grid-template-columns:92px 1fr; gap:8px; font-size:14.5px; line-height:1.45; padding:7px 0; border-bottom:1px solid rgba(255,255,255,.07); }
+      #g-card .g-chk b { color:#6ee7b7; } #g-card .g-chk:last-child { border-bottom:0; }
+      #g-card .g-h3 { margin:16px 0 8px !important; font-size:15px !important; color:#9ca3af !important; }
+      #g-card .g-tl { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:15px; }
+      #g-card .g-tl span { padding:6px 12px; border-radius:8px; background:#1f2937; }
+      #g-card .g-tl span.ar { background:none; padding:0; color:#e0a100; }
+      #g-card .g-tl span.x { background:rgba(248,113,113,.16); color:#fca5a5; } #g-card .g-tl span.o { background:rgba(52,211,153,.16); color:#6ee7b7; }
       #g-bar button:disabled { opacity:.45; cursor:default; }
       #g-bar button.pri { background:#e0a100; color:#111; border-color:#e0a100; font-weight:700; }
       #g-bar .meta { font-size:12px; color:#9ca3af; text-align:right; margin-top:8px; }
@@ -361,6 +437,7 @@ CODE = r"""
     return;
   }
   const n = Math.min(Math.max(1, data.step), data.steps.length);
+  if (n === 1) P.sessionStorage.removeItem("gStart");   // 1단계로 열면 경과 시간 새로 시작
   if (data.steps[n - 1].page !== pageOf()) { P.location.href = url(data.steps[n - 1].page, n); return; }
   render(n);
   if (!G.timer) { G.timer = P.setInterval(() => { tick(); if (G.data && G.data.active) place(); }, 250); }

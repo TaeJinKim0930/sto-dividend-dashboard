@@ -4,9 +4,9 @@
  "harness": "v2.2",
  "model": "phi4:14b",
  "num_ctx": 16384,
- "seconds": 41.3,
+ "seconds": 111.1,
  "dry_run": false,
- "run_dir": "20261201_133224_BENJI_extract",
+ "run_dir": "20261202_090459_BENJI_extract",
  "runs": 5,
  "excerpt_chars": 11967,
  "sentences": 56,
@@ -86,7 +86,7 @@
     "Therefore, the Fund will be closed on the days on which the following holidays are observed: New Year’s Day, Martin Luther King, Jr.",
     "Both the NYSE and FRBNY are also closed on weekends and may be closed because of an emergency or other unanticipated event."
    ],
-   "agreement": 1.0,
+   "agreement": 0.8,
    "statuses": {
     "verified": 5
    }

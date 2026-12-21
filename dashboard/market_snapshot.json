@@ -1,122 +1,122 @@
 {
- "fetched": "2026-12-18T01:30+00:00",
+ "fetched": "2026-12-21T23:01+00:00",
  "rows": [
   {
    "id": "hashnote-usyc",
    "name": "USYC",
    "issuer": "Circle(Hashnote)",
    "kind": "미 국채 펀드",
-   "mcap": 2521525752,
-   "chg24h": 0.0066,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 2522622135,
+   "chg24h": 0.00907,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "ondo-us-dollar-yield",
    "name": "USDY",
    "issuer": "Ondo",
    "kind": "미 국채 담보 수익 토큰",
-   "mcap": 2380079706,
-   "chg24h": -0.09946,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 2380986355,
+   "chg24h": -0.00887,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "blackrock-usd-institutional-digital-liquidity-fund",
    "name": "BUIDL",
    "issuer": "BlackRock",
    "kind": "미 국채 MMF",
-   "mcap": 2316736191,
-   "chg24h": 0.01089,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 2335249145,
+   "chg24h": -1.91689,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "superstate-short-duration-us-government-securities-fund-ustb",
    "name": "USTB",
    "issuer": "Superstate·Invesco",
    "kind": "미 단기 국채 펀드",
-   "mcap": 768467907,
-   "chg24h": -0.25351,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 755261635,
+   "chg24h": -0.74537,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "eutbl",
    "name": "EUTBL",
    "issuer": "Spiko",
    "kind": "유로 국채 MMF",
-   "mcap": 472666311,
-   "chg24h": 1.08625,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 469376046,
+   "chg24h": 0.88777,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "ousg",
    "name": "OUSG",
    "issuer": "Ondo",
    "kind": "미 단기 국채 펀드",
-   "mcap": 297782468,
-   "chg24h": 0.00989,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 297807592,
+   "chg24h": 0.03206,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "spiko-us-t-bills-money-market-fund",
    "name": "USTBL",
    "issuer": "Spiko",
    "kind": "미 국채 MMF",
-   "mcap": 176963909,
-   "chg24h": -0.23075,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 174668851,
+   "chg24h": 0.49945,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "theo-short-duration-us-treasury-fund",
    "name": "thBILL",
    "issuer": "Theo",
    "kind": "미 단기 국채 펀드",
-   "mcap": 116874459,
-   "chg24h": 0.06383,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 117540234,
+   "chg24h": -0.12726,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "vaneck-treasury-fund",
    "name": "VBILL",
    "issuer": "VanEck",
    "kind": "미 국채 펀드",
-   "mcap": 61485859,
-   "chg24h": 0.0108,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 59512099,
+   "chg24h": -1.62053,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "midas-mtbill",
    "name": "mTBILL",
    "issuer": "Midas",
    "kind": "미 국채 토큰",
-   "mcap": 52824880,
-   "chg24h": 0.02221,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 52534148,
+   "chg24h": 0.06478,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "sygnum-fiusd-liquidity-fund",
    "name": "FIUSD",
    "issuer": "Sygnum",
    "kind": "달러 MMF",
-   "mcap": 48554939,
-   "chg24h": 0.01145,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 48577046,
+   "chg24h": 0.01136,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "fidelity-usd-digital-liquidity-fund-acc",
    "name": "FILQ",
    "issuer": "Fidelity",
    "kind": "달러 MMF",
-   "mcap": 25688848,
-   "chg24h": 0.40125,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 26049503,
+   "chg24h": 0.00988,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "fidelity-digital-interest-token",
    "name": "FDIT",
    "issuer": "Fidelity",
    "kind": "미 국채 펀드",
-   "mcap": 22816177,
-   "chg24h": 0.88432,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 21914601,
+   "chg24h": 0.0,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "ubs_umint_eth",
@@ -132,18 +132,18 @@
    "name": "JTRSY",
    "issuer": "Janus Henderson",
    "kind": "미 국채 펀드",
-   "mcap": 16304937,
-   "chg24h": -2.97193,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 16311471,
+   "chg24h": 0.03367,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "spiko-uk-t-bills-money-market-fund",
    "name": "UKTBL",
    "issuer": "Spiko",
    "kind": "영국 국채 MMF",
-   "mcap": 11786946,
-   "chg24h": -4.92287,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "mcap": 11515569,
+   "chg24h": -1.6524,
+   "updated": "2026-12-21T23:00:43.000Z"
   },
   {
    "id": "franklin-templeton-benji",
@@ -152,7 +152,7 @@
    "kind": "미 국채 MMF",
    "mcap": 0,
    "chg24h": null,
-   "updated": "2026-12-18T01:29:53.000Z"
+   "updated": "2026-12-21T23:00:43.000Z"
   }
  ]
 }

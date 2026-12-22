@@ -4,9 +4,9 @@
  "harness": "v2.2",
  "model": "phi4:14b",
  "num_ctx": 16384,
- "seconds": 656.4,
+ "seconds": 668.2,
  "dry_run": false,
- "run_dir": "20261222_074753_BENJI_extract",
+ "run_dir": "20261222_100051_BENJI_extract",
  "runs": 5,
  "excerpt_chars": 11967,
  "sentences": 56,
@@ -56,7 +56,7 @@
     "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at NAV on the payable date, which has the effect of compounding of dividends.",
     "Your income dividends and capital gain distributions will be automatically reinvested in additional shares at net asset value on the payable date, which has the effect of compounding of dividends."
    ],
-   "agreement": 1.0,
+   "agreement": 0.8,
    "statuses": {
     "verified": 5
    }
@@ -70,7 +70,7 @@
    "evidence_sents": [
     "Distributions The Fund intends to declare income dividends from its net investment income each day when it makes its final net asset value calculation and reinvests them daily."
    ],
-   "agreement": 0.8,
+   "agreement": 1.0,
    "statuses": {
     "verified": 5
    }
@@ -86,7 +86,7 @@
     "Therefore, the Fund will be closed on the days on which the following holidays are observed: New Year’s Day, Martin Luther King, Jr.",
     "Both the NYSE and FRBNY are also closed on weekends and may be closed because of an emergency or other unanticipated event."
    ],
-   "agreement": 0.8,
+   "agreement": 1.0,
    "statuses": {
     "verified": 5
    }

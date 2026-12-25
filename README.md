@@ -33,7 +33,7 @@ A70021 김태진
 | 데이터 | 출처 | 수집 방법 | 규모 | 기간 |
 |---|---|---|---|---|
 | BUIDL(BlackRock) 토큰 거래 기록 | Blockscout | API | 18,408건 | 2024-03-04 ~ 2026-12-24 |
-| BENJI(Franklin Templeton) 토큰 거래 기록 | Blockscout | API | 2,073건 | 2024-11-20 ~ 2026-12-23 |
+| BENJI(Franklin Templeton) 토큰 거래 기록 | Blockscout | API | 2,076건 | 2024-11-20 ~ 2026-12-24 |
 | BUIDL 소각 사유 이벤트 | Etherscan | API | 227건 | BUIDL 거래 기록과 같은 기간 |
 | BENJI 컨트랙트 업그레이드 이력 | Etherscan | API | 6건 | 2024-08-22 ~ 2026-02-12 |
 | BENJI 투자설명서 원문 | 미국 SEC EDGAR | 웹 스크래핑 (BeautifulSoup) | 약 41만 자 | 2026-08-01 개정판 |
